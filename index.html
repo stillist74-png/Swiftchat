@@ -113,6 +113,17 @@ button{cursor:pointer;border:0;background:none}
 .rb{flex:1;min-width:0}
 .rn{font-weight:800;display:flex;justify-content:space-between;gap:8px}
 .un{color:var(--mu);font-weight:400;font-size:12px}
+/* стикеры */
+.stbtn{flex:none;width:40px;height:44px;color:var(--mu);display:flex;align-items:center;justify-content:center}
+.stbtn.on{color:var(--ac2)}
+.stp{display:none;grid-template-columns:repeat(6,1fr);gap:6px;background:var(--s1);border-top:1px solid var(--s2);padding:10px;max-height:34vh;overflow-y:auto}
+.stp button{padding:2px;border-radius:12px;line-height:0}
+.stp button:active{background:var(--s2)}
+.stp svg{width:100%;height:auto;display:block}
+.b.stkb{background:none!important;padding:2px 4px;border:none}
+.stkimg{width:76px;line-height:0}
+.stkimg svg{width:100%;height:auto;display:block}
+.stkb .meta{margin-top:0}
 /* меню сообщения, ответы, удалённые */
 .b{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .b.ghost{background:transparent!important;border:1px dashed rgba(255,255,255,.22);color:var(--mu);font-style:italic}
@@ -337,6 +348,60 @@ AV.duck = svgw('<rect width="100" height="100" fill="#cfe8ff"/>'
   +'<circle cx="30" cy="58" r="5" fill="#ffb27a" opacity=".6"/><circle cx="70" cy="58" r="5" fill="#ffb27a" opacity=".6"/>'
   +'<ellipse cx="50" cy="62" rx="17" ry="9" fill="#ff9a3c"/>'
   +'<path d="M36 62q14 5 28 0" stroke="#d9741a" stroke-width="2" fill="none" stroke-linecap="round"/>');
+var ST = {};
+(function(){
+  var INK = '#3a2a00';
+  function wrap(face, inner){
+    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="52" r="42" fill="'+face+'" stroke="#c98a00" stroke-width="3"/>'+inner+'</svg>';
+  }
+  function line(d, w){ return '<path d="'+d+'" stroke="'+INK+'" stroke-width="'+(w||4)+'" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'; }
+  var dots = '<circle cx="35" cy="44" r="5" fill="'+INK+'"/><circle cx="65" cy="44" r="5" fill="'+INK+'"/>';
+  var happy = line('M28 47q7-11 14 0M58 47q7-11 14 0');
+  var heartEyes = '<path d="M35 52L27 44Q23 38 29 35Q34 33 35 38Q36 33 41 35Q47 38 43 44Z" fill="#ff3d6e"/><path d="M65 52L57 44Q53 38 59 35Q64 33 65 38Q66 33 71 35Q77 38 73 44Z" fill="#ff3d6e"/>';
+  var shades = '<rect x="20" y="36" width="26" height="15" rx="7" fill="#1d1d2b"/><rect x="54" y="36" width="26" height="15" rx="7" fill="#1d1d2b"/><path d="M46 42h8" stroke="#1d1d2b" stroke-width="3"/>';
+  var tears = dots + '<path d="M33 52q-5 9 0 13q5-4 0-13z" fill="#4fb3ff"/><path d="M67 52q-5 9 0 13q5-4 0-13z" fill="#4fb3ff"/>';
+  var joy = happy + '<path d="M22 54q-4 8 0 11q4-3 0-11z" fill="#4fb3ff"/><path d="M78 54q-4 8 0 11q4-3 0-11z" fill="#4fb3ff"/>';
+  var closed = line('M28 46h14M58 46h14');
+  var big = '<circle cx="35" cy="44" r="9" fill="#fff" stroke="'+INK+'" stroke-width="2.5"/><circle cx="65" cy="44" r="9" fill="#fff" stroke="'+INK+'" stroke-width="2.5"/><circle cx="35" cy="45" r="4" fill="'+INK+'"/><circle cx="65" cy="45" r="4" fill="'+INK+'"/>';
+  var angry = dots + '<path d="M26 32L43 39M74 32L57 39" stroke="#8a1c00" stroke-width="4.5" stroke-linecap="round"/>';
+  var sadBrows = dots + '<path d="M26 38L43 31M74 38L57 31" stroke="'+INK+'" stroke-width="3.5" stroke-linecap="round"/>';
+  var hmmEyes = dots + '<path d="M26 33q8-8 17-2" stroke="'+INK+'" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M58 35h16" stroke="'+INK+'" stroke-width="3.5" stroke-linecap="round"/>';
+  var winkEyes = '<circle cx="35" cy="44" r="5" fill="'+INK+'"/>' + line('M58 46q7-9 14 0');
+  var smile = line('M32 62q18 16 36 0');
+  var grin = '<path d="M28 58q22 30 44 0z" fill="#7a1f1f" stroke="'+INK+'" stroke-width="3" stroke-linejoin="round"/><path d="M33 60h34q-3 7-17 7t-17-7z" fill="#fff"/>';
+  var laugh = '<path d="M26 56q24 38 48 0z" fill="#7a1f1f" stroke="'+INK+'" stroke-width="3" stroke-linejoin="round"/><ellipse cx="50" cy="73" rx="9" ry="5" fill="#ff7a8a"/>';
+  var sadMouth = line('M34 76q16-14 32 0');
+  var oMouth = '<ellipse cx="50" cy="70" rx="7" ry="9" fill="#7a1f1f" stroke="'+INK+'" stroke-width="3"/>';
+  var flat = line('M36 70h28');
+  var smirk = line('M34 66q16 8 34-5');
+  var tongue = smile + '<path d="M44 71q6 14 12 0z" fill="#ff7a8a" stroke="#c0394f" stroke-width="2"/>';
+  var kiss = '<path d="M50 80l-8-8q-5-6 0-9q5-2 8 3q3-5 8-3q5 3 0 9z" fill="#ff3d6e"/>';
+  var smallSmile = line('M40 66q10 7 20 0');
+  var blush = '<circle cx="23" cy="60" r="7" fill="#ff8aa0" opacity=".55"/><circle cx="77" cy="60" r="7" fill="#ff8aa0" opacity=".55"/>';
+  var hat = '<path d="M50 2L33 24h34z" fill="#ff5da2"/><circle cx="50" cy="3" r="4" fill="#fff"/><path d="M38 17h24" stroke="#ffd84a" stroke-width="3"/>';
+  var zz = '<text x="68" y="26" font-size="20" font-weight="800" fill="#6a7cff" font-family="sans-serif">z</text><text x="78" y="14" font-size="14" font-weight="800" fill="#6a7cff" font-family="sans-serif">z</text>';
+  var Y = '#ffd84a';
+  ST.smile = wrap(Y, dots + smile + blush);
+  ST.grin = wrap(Y, happy + grin);
+  ST.laugh = wrap(Y, joy + laugh);
+  ST.wink = wrap(Y, winkEyes + tongue);
+  ST.love = wrap(Y, heartEyes + smile + blush);
+  ST.cool = wrap(Y, shades + smirk);
+  ST.cry = wrap(Y, tears + sadMouth);
+  ST.angry = wrap('#ff9a5c', angry + flat);
+  ST.wow = wrap(Y, big + oMouth);
+  ST.sleepy = wrap(Y, closed + '<ellipse cx="50" cy="70" rx="5" ry="4" fill="#7a1f1f"/>' + zz);
+  ST.hmm = wrap(Y, hmmEyes + smirk);
+  ST.kiss = wrap(Y, winkEyes + kiss + blush);
+  ST.party = wrap(Y, dots + grin + hat);
+  ST.sad = wrap(Y, sadBrows + sadMouth);
+  ST.blush = wrap(Y, happy + smallSmile + blush);
+  ST.heart = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M50 90L12 52Q-2 34 12 20Q30 6 50 27Q70 6 88 20Q102 34 88 52Z" fill="#ff3d6e" stroke="#c4234f" stroke-width="3" stroke-linejoin="round"/><path d="M26 28q8-6 14 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/></svg>';
+})();
+var ST_KEYS = ['smile','grin','laugh','wink','love','cool','cry','angry','wow','sleepy','hmm','kiss','party','sad','blush','heart'];
+function stickerKey(body){ var m = /^::st:([a-z0-9]+)::$/.exec(body || ''); return (m && ST[m[1]]) ? m[1] : null; }
+function isSticker(body){ return !!stickerKey(body); }
+function mtext(m){ return m.deleted_at ? 'Сообщение удалено' : (isSticker(m.body) ? 'Стикер' : m.body); }
 var AV_KEYS = ['dog1','dog2','cat1','cat2','cow','duck'];
 var ACT_TEXT = {typing:'печатает…', sticker:'ищет стикер…', voice:'записывает голосовое…'};
 var PF = 'id,username,display_name,avatar,bio,status,last_seen';
@@ -597,7 +662,7 @@ function showList(){
     convos.replaceChildren.apply(convos, items.map(function(it){
       var peer = it[0], m = it[1], p = profiles[peer] || {id:peer, username:'…'};
       var unread = msgs.filter(function(x){ return x.sender_id === peer && x.recipient_id === me.id && !x.read_at; }).length;
-      var sub = m.deleted_at ? 'Сообщение удалено' : (m.sender_id === me.id ? 'Вы: ' : '') + m.body;
+      var sub = m.deleted_at ? 'Сообщение удалено' : (m.sender_id === me.id ? 'Вы: ' : '') + mtext(m);
       return row(p, sub, fmt(m.created_at), unread, function(){ openChat(peer); });
     }));
   }
@@ -700,9 +765,17 @@ function openChat(peerId){
         var o = msgs.find(function(x){ return x.id === m.reply_to; });
         quote = el('div', {class:'quote'},
           el('b', {}, o ? who(o) : 'Сообщение'),
-          el('span', {}, o ? (o.deleted_at ? 'Сообщение удалено' : o.body) : 'Исходное сообщение недоступно'));
+          el('span', {}, o ? mtext(o) : 'Исходное сообщение недоступно'));
       }
-      var b = el('div', {class:'b '+(isMe ? 'me' : 'them')}, quote, m.body, meta);
+      var sk = stickerKey(m.body);
+      var b;
+      if (sk){
+        var img = el('div', {class:'stkimg'});
+        img.innerHTML = ST[sk];
+        b = el('div', {class:'b stkb '+(isMe ? 'me' : 'them')}, quote, img, meta);
+      } else {
+        b = el('div', {class:'b '+(isMe ? 'me' : 'them')}, quote, m.body, meta);
+      }
       pressable(b, m);
       return b;
     }));
@@ -719,7 +792,7 @@ function openChat(peerId){
     if (!m){ rbar.style.display = 'none'; rbar.replaceChildren(); return; }
     rbar.style.display = '';
     rbar.replaceChildren(
-      el('div', {class:'rq'}, el('b', {}, 'Ответ: ' + who(m)), el('span', {}, m.body)),
+      el('div', {class:'rq'}, el('b', {}, 'Ответ: ' + who(m)), el('span', {}, mtext(m))),
       el('button', {class:'x', 'aria-label':'Отменить ответ', onclick:function(){ setReply(null); }}, '✕'));
     input.focus();
   }
@@ -743,9 +816,9 @@ function openChat(peerId){
   function openMenu(m){
     var scrim = el('div', {class:'scrim', onclick:function(e){ if (e.target === scrim) scrim.remove(); }});
     var sheet = el('div', {class:'sheet'},
-      el('div', {class:'pm'}, m.body),
+      el('div', {class:'pm'}, mtext(m)),
       el('button', {onclick:function(){ scrim.remove(); setReply(m); }}, 'Ответить'),
-      el('button', {onclick:function(){ scrim.remove(); copyText(m.body); }}, 'Копировать'));
+      isSticker(m.body) ? null : el('button', {onclick:function(){ scrim.remove(); copyText(m.body); }}, 'Копировать'));
     if (m.sender_id === me.id){
       var d = el('button', {class:'danger'}, 'Удалить у всех');
       var armed = false;
@@ -775,6 +848,44 @@ function openChat(peerId){
     node.addEventListener('contextmenu', function(e){ e.preventDefault(); clear(); openMenu(m); });
   }
 
+  /* ---- стикеры ---- */
+  var stp = el('div', {class:'stp'});
+  var stOpen = false, stTimer = null;
+  ST_KEYS.forEach(function(k){
+    var b = el('button', {'aria-label':'Стикер', onclick:function(){ sendSticker(k); }});
+    b.innerHTML = ST[k];
+    stp.append(b);
+  });
+  var stBtn = el('button', {class:'stbtn', 'aria-label':'Стикеры', onclick:function(){ toggleStickers(); },
+    onpointerdown:function(e){ e.preventDefault(); }});
+  stBtn.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/><path d="M8.5 14.5q3.5 3.5 7 0"/></svg>';
+  function closeStickers(){
+    if (!stOpen) return;
+    stOpen = false; stp.style.display = 'none'; stBtn.classList.remove('on');
+    if (stTimer){ clearInterval(stTimer); stTimer = null; }
+    if (view.tk === tk && view.setActivity) view.setActivity('idle');
+  }
+  function toggleStickers(){
+    if (stOpen){ closeStickers(); input.focus(); return; }
+    stOpen = true; stp.style.display = 'grid'; stBtn.classList.add('on');
+    input.blur();
+    if (view.setActivity) view.setActivity('sticker');
+    stTimer = setInterval(function(){
+      if (view.tk !== tk){ clearInterval(stTimer); stTimer = null; return; }
+      view.setActivity('sticker');
+    }, 3000);
+  }
+  async function sendSticker(k){
+    var r = await sb.from('messages').insert({sender_id:me.id, recipient_id:peerId, body:'::st:' + k + '::', reply_to: replyTo ? replyTo.id : null}).select().single();
+    if (r.error){ toast('Стикер не отправлен'); return; }
+    addMsg(r.data);
+    setReply(null);
+    closeStickers();
+    first = true;
+    view.render();
+  }
+  input.addEventListener('focus', function(){ closeStickers(); });
+
   async function doSend(){
     var body = input.value.trim();
     if (!body) return;
@@ -795,7 +906,8 @@ function openChat(peerId){
         el('button', {class:'who', onclick:function(){ showContact(peerId); }}, avaHolder, el('div', {class:'wt'}, nameEl, stEl))),
       list,
       rbar,
-      el('div', {class:'composer'}, input, sendBtn)));
+      stp,
+      el('div', {class:'composer'}, stBtn, input, sendBtn)));
   view.render();
   markRead(peerId).then(function(){ if (view.name === 'chat') view.render(); });
 }
