@@ -113,6 +113,23 @@ button{cursor:pointer;border:0;background:none}
 .rb{flex:1;min-width:0}
 .rn{font-weight:800;display:flex;justify-content:space-between;gap:8px}
 .un{color:var(--mu);font-weight:400;font-size:12px}
+/* настройки чата */
+html[data-bubble=sharp] .b{border-radius:5px}
+html[data-bubble=pill] .b{border-radius:22px}
+html[data-fs=s] .b{font-size:14px}
+html[data-fs=l] .b{font-size:17.5px}
+html[data-bg=plain] .msgs{background:var(--bg)}
+html[data-bg=dots] .msgs{background:radial-gradient(rgba(255,255,255,.08) 1.6px,transparent 1.7px) 0 0/22px 22px,var(--bg)}
+html[data-bg=grid] .msgs{background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/26px 26px,linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px) 0 0/26px 26px,var(--bg)}
+html[data-bg=aurora] .msgs{background:linear-gradient(160deg,#1d1b45,#12131e 55%,#0e2c3b)}
+html[data-bg=sunset] .msgs{background:linear-gradient(160deg,#35193f,#12131e 55%,#3d2020)}
+.prev{flex:none;border-radius:16px;margin:4px 0 6px;padding:12px;min-height:0}
+.prev .row2{display:flex;align-items:center;gap:10px;margin-bottom:6px;color:var(--mu);font-size:13px}
+.prev .row2 .ava{width:36px;height:36px;font-size:15px}
+.set-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.sw{width:40px;height:40px;border-radius:50%;padding:0;border:3px solid transparent}
+.sw.on{border-color:#fff}
+.sw-on{width:40px;height:40px}
 .avw{position:relative;display:inline-block;flex:none;line-height:0}
 .dot{position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;background:var(--online,#3ddc84);border:2.5px solid var(--bg)}
 .chat-top .dot{width:11px;height:11px;border-width:2px;border-color:var(--s1)}
@@ -134,7 +151,7 @@ button{cursor:pointer;border:0;background:none}
   background:radial-gradient(circle at 20% 10%,rgba(123,108,255,.08),transparent 45%),var(--bg)}
 .b{max-width:78%;padding:8px 12px 6px;border-radius:18px;line-height:1.35;font-size:15.5px;
   white-space:pre-wrap;overflow-wrap:anywhere}
-.b.me{align-self:flex-end;background:linear-gradient(135deg,#7b6cff,#5b8cff);border-bottom-right-radius:6px}
+.b.me{align-self:flex-end;background:linear-gradient(135deg,var(--out1,#7b6cff),var(--out2,#5b8cff));border-bottom-right-radius:6px}
 .b.them{align-self:flex-start;background:var(--s2);border-bottom-left-radius:6px}
 .meta{display:block;text-align:right;font-size:11px;opacity:.75;margin-top:2px;white-space:nowrap}
 .tick{margin-left:4px;letter-spacing:-3px}
@@ -143,7 +160,7 @@ button{cursor:pointer;border:0;background:none}
 .composer textarea{flex:1;resize:none;background:var(--bg);border:1.5px solid transparent;border-radius:20px;
   padding:10px 14px;font-size:16px;line-height:1.3;max-height:120px;outline:none}
 .composer textarea:focus{border-color:var(--ac)}
-.send{flex:none;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));
+.send{flex:none;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--out1,var(--ac)),var(--out2,var(--ac2)));
   display:flex;align-items:center;justify-content:center}
 .send svg{width:22px;height:22px;fill:#fff}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--s2);padding:10px 16px;
@@ -201,7 +218,35 @@ var me = null, msgs = [], profiles = {}, view = {name:'auth'}, channel = null;
 var BOLT = '<svg viewBox="0 0 24 24"><path d="M13.5 1 4 13.5h6.2L8.5 23 20 9.5h-6.6z"/></svg>';
 var SENDSVG = '<svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12 2-12 2z"/></svg>';
 
-/* ---------- помощники ---------- */
+/* ---------- настройки чата (хранятся на этом устройстве) ---------- */
+var SET_KEY = 'swiftchat.settings';
+var SET_DEF = {bubble:'classic', fs:'m', out:0, bg:'default', online:0};
+var OUTS = [['Фиолетовый','#7b6cff','#5b8cff'], ['Синий','#3b82f6','#06b6d4'], ['Зелёный','#22b573','#13a0a0'], ['Розовый','#ff6b9d','#c44bff'], ['Оранжевый','#ff8a3d','#ff5d73']];
+var ONS = [['Зелёный','#3ddc84'], ['Синий','#4f9bff'], ['Оранжевый','#ffb020'], ['Розовый','#ff6b9d']];
+var BUBBLES = [['classic','Классика'], ['sharp','Острые'], ['pill','Овальные']];
+var FSS = [['s','Мелкий'], ['m','Средний'], ['l','Крупный']];
+var BGS = [['default','Сияние'], ['plain','Однотонный'], ['dots','Точки'], ['grid','Сетка'], ['aurora','Аврора'], ['sunset','Закат']];
+var settings = loadSettings();
+function loadSettings(){
+  var o = {};
+  try{ o = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; }catch(e){}
+  var r = {};
+  Object.keys(SET_DEF).forEach(function(k){ r[k] = (o[k] !== undefined && o[k] !== null) ? o[k] : SET_DEF[k]; });
+  return r;
+}
+function saveSettings(){ try{ localStorage.setItem(SET_KEY, JSON.stringify(settings)); }catch(e){} }
+function applySettings(){
+  var r = document.documentElement;
+  var o = OUTS[settings.out] || OUTS[0], n = ONS[settings.online] || ONS[0];
+  r.style.setProperty('--out1', o[1]); r.style.setProperty('--out2', o[2]);
+  r.style.setProperty('--online', n[1]);
+  r.setAttribute('data-bubble', String(settings.bubble));
+  r.setAttribute('data-fs', String(settings.fs));
+  r.setAttribute('data-bg', String(settings.bg));
+}
+applySettings();
+
+/* ---------- помощники ---------- 
 function el(tag, props){
   var e = document.createElement(tag);
   props = props || {};
@@ -558,7 +603,7 @@ function showList(){
   view.render = renderConvos;
   app.replaceChildren(
     el('div', {class:'screen'},
-      el('div', {class:'top'}, logo(24), el('button', {class:'meBtn', 'aria-label':'Мой профиль', onclick:showProfile}, avatar(profiles[me.id] || {username:(me.user_metadata && (me.user_metadata.name || me.user_metadata.username)) || '?'}))),
+      el('div', {class:'top'}, logo(24), gearBtn(), el('button', {class:'meBtn', 'aria-label':'Мой профиль', onclick:showProfile}, avatar(profiles[me.id] || {username:(me.user_metadata && (me.user_metadata.name || me.user_metadata.username)) || '?'}))),
       el('div', {class:'search'}, search),
       el('div', {class:'scroll'}, results, convos)));
   renderConvos();
@@ -756,6 +801,53 @@ function showContact(peerId){
           seenText(p) ? el('div', {class:'cst', style:'color:' + (isOnline(p) ? 'var(--online,#3ddc84)' : 'var(--mu)')}, seenText(p)) : null,
           p.status ? el('div', {class:'cst'}, p.status) : null,
           el('div', {class:'cbio'}, p.bio || 'Пока ничего о себе не рассказал(а)')))));
+}
+
+
+/* ---------- настройки чата ---------- */
+function gearBtn(){
+  var b = el('button', {class:'ghost', 'aria-label':'Настройки чата', onclick:showSettings});
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/></svg>';
+  return b;
+}
+function showSettings(){
+  view = {name:'settings'};
+  var prev = el('div', {class:'msgs prev'},
+    el('div', {class:'row2'}, el('span', {class:'avw'}, avatar({username:'Анна'}), el('i', {class:'dot'})), 'Анна · в сети'),
+    el('div', {class:'b them'}, 'Привет! Как дела?', el('span', {class:'meta'}, '12:30')),
+    el('div', {class:'b me'}, 'Отлично, спасибо!', el('span', {class:'meta'}, '12:31', el('span', {class:'tick read'}, '✓✓'))));
+
+  function group(label, items, key, swatch){
+    var row = el('div', {class:'set-row'});
+    items.forEach(function(it, i){
+      var val = swatch ? i : it[0];
+      var b = el(swatch ? 'button' : 'button', {class: swatch ? 'sw' : 'chip', 'aria-label':it[0], onclick:function(){
+        settings[key] = val; saveSettings(); applySettings(); mark();
+      }});
+      if (swatch) b.style.background = it.length > 2 ? 'linear-gradient(135deg,' + it[1] + ',' + it[2] + ')' : it[1];
+      else b.textContent = it[1];
+      b._v = val;
+      row.append(b);
+    });
+    function mark(){ Array.prototype.forEach.call(row.children, function(b){ b.classList.toggle('on', b._v === settings[key]); }); }
+    mark();
+    return [el('label', {}, label), row];
+  }
+
+  app.replaceChildren(
+    el('div', {class:'screen'},
+      el('div', {class:'chat-top'},
+        el('button', {class:'back', 'aria-label':'Назад', onclick:showList}, '←'),
+        el('div', {class:'ttl'}, 'Настройки чата')),
+      el('div', {class:'scroll'},
+        el('div', {class:'pf'},
+          prev,
+          group('Цвет моих сообщений', OUTS, 'out', true),
+          group('Форма сообщений', BUBBLES, 'bubble', false),
+          group('Размер текста', FSS, 'fs', false),
+          group('Фон переписки', BGS, 'bg', false),
+          group('Цвет индикатора «в сети»', ONS, 'online', true),
+          el('div', {class:'hint', style:'margin-top:16px'}, 'Настройки сохраняются на этом устройстве')))));
 }
 
 /* ---------- запуск ---------- */
