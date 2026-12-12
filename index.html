@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#12131e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -57,12 +57,12 @@
   --ac:#7b6cff; --ac2:#4f9bff; --bolt:#ffd23f; --bad:#ff7a8a; --ok:#6fe0a4;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--tx);
   font-family:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
-#app{height:100%}
+#app{position:fixed;top:0;left:0;right:0;height:var(--appH,100dvh);transform:translateY(var(--appT,0px))}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
-.screen{height:100dvh;display:flex;flex-direction:column;
+.screen{height:100%;display:flex;flex-direction:column;
   padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 
 /* логотип */
@@ -595,6 +595,7 @@ function openChat(peerId){
     stEl.style.display = stEl.textContent ? '' : 'none';
   }
   view.paintHead = paintHead;
+  view.toBottom = function(){ list.scrollTop = list.scrollHeight; };
   paintHead();
 
   /* что сейчас делает собеседник: печатает, ищет стикер, записывает голосовое */
@@ -778,6 +779,25 @@ sb.auth.onAuthStateChange(function(ev, session){
 if ('serviceWorker' in navigator){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
 }
+
+(function(){
+  var root = document.documentElement, lastH = 0;
+  function fit(){
+    var v = window.visualViewport;
+    var h = v ? v.height : window.innerHeight;
+    root.style.setProperty('--appH', Math.round(h) + 'px');
+    root.style.setProperty('--appT', (v ? Math.round(v.offsetTop) : 0) + 'px');
+    if (Math.abs(h - lastH) > 80 && view && view.toBottom) setTimeout(view.toBottom, 60);
+    lastH = h;
+  }
+  if (window.visualViewport){
+    window.visualViewport.addEventListener('resize', fit);
+    window.visualViewport.addEventListener('scroll', fit);
+  }
+  window.addEventListener('resize', fit);
+  window.addEventListener('scroll', function(){ if (window.scrollY) window.scrollTo(0, 0); });
+  fit();
+})();
 
 var sl = document.getElementById('splash-logo');
 sl.innerHTML = 'Swift<i class="bolt">'+BOLT+'</i>chat';
