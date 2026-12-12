@@ -89,6 +89,8 @@ button{cursor:pointer;border:0;background:none}
 .primary{width:100%;padding:14px;border-radius:14px;font-weight:800;font-size:16px;margin-top:4px;
   background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
 .primary:disabled{opacity:.5}
+.fine{color:var(--mu);font-size:12px;text-align:center;margin:6px 0 0;line-height:1.4}
+.auth{overflow-y:auto}
 .msg{min-height:22px;margin-top:12px;text-align:center;font-size:14px;color:var(--bad)}
 .msg.ok{color:var(--ok)}
 
@@ -269,10 +271,13 @@ AV.duck = svgw('<rect width="100" height="100" fill="#cfe8ff"/>'
   +'<ellipse cx="50" cy="62" rx="17" ry="9" fill="#ff9a3c"/>'
   +'<path d="M36 62q14 5 28 0" stroke="#d9741a" stroke-width="2" fill="none" stroke-linecap="round"/>');
 var AV_KEYS = ['dog1','dog2','cat1','cat2','cow','duck'];
-var PF = 'id,username,avatar,bio,status';
+var PF = 'id,username,display_name,avatar,bio,status';
 var STATUSES = ['На работе','Занят','Не беспокоить','На встрече','В кино'];
+function dname(p){ return (p && (p.display_name || p.username)) || '?'; }
+function normPhone(v){ var d = String(v || '').replace(/\D/g, ''); if (d.length === 11 && d.charAt(0) === '8') d = '7' + d.slice(1); return d; }
+function phoneEmail(d){ return d + '@users.swiftchat.app'; }
 function avatar(p, extra){
-  var name = (p && p.username) || '?';
+  var name = (p && (p.display_name || p.username)) || '?';
   var key = p && p.avatar;
   if (key && AV[key]){
     var a1 = el('div', {class:'ava'});
@@ -291,12 +296,12 @@ function fmt(iso){
 }
 function ruError(m){
   m = m || '';
-  if (/Invalid login/i.test(m)) return 'Неверная почта или пароль';
-  if (/already registered/i.test(m)) return 'Эта почта уже зарегистрирована';
+  if (/Invalid login/i.test(m)) return 'Неверный номер или пароль';
+  if (/already registered/i.test(m)) return 'Этот номер уже зарегистрирован';
   if (/at least/i.test(m)) return 'Пароль: минимум 6 символов';
   if (/Database error/i.test(m)) return 'Это имя пользователя уже занято';
   if (/not confirmed/i.test(m)) return 'Почта не подтверждена';
-  if (/valid email|invalid.*email/i.test(m)) return 'Проверь адрес почты';
+  if (/valid email|invalid.*email/i.test(m)) return 'Проверь номер телефона';
   if (/rate limit|too many/i.test(m)) return 'Слишком много попыток, подожди минуту';
   if (/fetch|network/i.test(m)) return 'Нет связи с сервером';
   return m || 'Что-то пошло не так';
@@ -380,10 +385,13 @@ function showAuth(note){
   view = {name:'auth'};
   stopRealtime();
   var mode = 'in';
-  var email = el('input', {type:'email', placeholder:'Почта', autocomplete:'email'});
-  var user = el('input', {type:'text', placeholder:'Имя пользователя (латиницей)', autocomplete:'username', autocapitalize:'none'});
+  var nm = el('input', {type:'text', placeholder:'Имя', maxlength:'30', autocomplete:'name'});
+  var user = el('input', {type:'text', placeholder:'Username (латиницей, например ivan_7)', maxlength:'20', autocomplete:'username', autocapitalize:'none'});
+  var phone = el('input', {type:'tel', placeholder:'Номер телефона', autocomplete:'tel'});
+  var email = el('input', {type:'email', placeholder:'Почта (необязательно)', autocomplete:'email'});
   var pass = el('input', {type:'password', placeholder:'Пароль (от 6 символов)', autocomplete:'current-password'});
   var msg = el('div', {class:'msg'}, note || '');
+  var fine = el('p', {class:'fine'}, 'Код из SMS не нужен. Запомни пароль: по номеру без него войти нельзя.');
   var btn = el('button', {class:'primary', onclick:submit}, 'Войти');
   var tabIn = el('button', {class:'tab on', onclick:function(){ setMode('in'); }}, 'Вход');
   var tabUp = el('button', {class:'tab', onclick:function(){ setMode('up'); }}, 'Регистрация');
@@ -391,29 +399,39 @@ function showAuth(note){
     mode = m;
     tabIn.classList.toggle('on', m === 'in');
     tabUp.classList.toggle('on', m === 'up');
-    user.style.display = m === 'up' ? '' : 'none';
+    [nm, user, email].forEach(function(x){ x.style.display = m === 'up' ? '' : 'none'; });
     btn.textContent = m === 'up' ? 'Создать аккаунт' : 'Войти';
     pass.setAttribute('autocomplete', m === 'up' ? 'new-password' : 'current-password');
     msg.className = 'msg'; msg.textContent = '';
   }
   async function submit(){
     msg.className = 'msg'; msg.textContent = '';
-    var e = email.value.trim(), p = pass.value, u = user.value.trim();
-    if (!e || !p){ msg.textContent = 'Введи почту и пароль'; return; }
-    if (mode === 'up' && !/^[A-Za-z0-9_]{3,20}$/.test(u)){
-      msg.textContent = 'Имя: 3–20 символов, латиница, цифры и _'; return;
-    }
+    var pv = phone.value.trim(), p = pass.value;
+    if (!pv || !p){ msg.textContent = 'Введи номер телефона и пароль'; return; }
     btn.disabled = true;
     try{
       if (mode === 'in'){
-        var r1 = await sb.auth.signInWithPassword({email:e, password:p});
+        var em;
+        if (pv.indexOf('@') > -1) em = pv;
+        else {
+          var d1 = normPhone(pv);
+          if (d1.length < 10 || d1.length > 15) throw new Error('valid email');
+          em = phoneEmail(d1);
+        }
+        var r1 = await sb.auth.signInWithPassword({email:em, password:p});
         if (r1.error) throw r1.error;
       } else {
-        var r2 = await sb.auth.signUp({email:e, password:p, options:{data:{username:u}}});
+        var n = nm.value.trim(), u = user.value.trim(), d = normPhone(pv), ce = email.value.trim();
+        if (!n){ msg.textContent = 'Введи имя'; btn.disabled = false; return; }
+        if (!/^[A-Za-z0-9_]{3,20}$/.test(u)){ msg.textContent = 'Username: 3–20 символов, латиница, цифры и _'; btn.disabled = false; return; }
+        if (d.length < 10 || d.length > 15){ msg.textContent = 'Проверь номер телефона'; btn.disabled = false; return; }
+        if (ce && ce.indexOf('@') < 1){ msg.textContent = 'Проверь адрес почты или оставь поле пустым'; btn.disabled = false; return; }
+        var r2 = await sb.auth.signUp({email:phoneEmail(d), password:p,
+          options:{data:{username:u, name:n, phone:'+'+d, contact_email:ce || null}}});
         if (r2.error) throw r2.error;
         if (!r2.data.session){
           msg.className = 'msg ok';
-          msg.textContent = 'Аккаунт создан. Подтверди почту по письму и войди.';
+          msg.textContent = 'Аккаунт создан. Теперь войди с номером и паролем.';
         }
       }
     }catch(err){ msg.textContent = ruError(err.message); }
@@ -424,7 +442,7 @@ function showAuth(note){
       el('div', {class:'brand'}, logo(40)),
       el('p', {class:'tag'}, 'Сообщения без задержек'),
       el('div', {class:'tabs'}, tabIn, tabUp),
-      email, user, pass, btn, msg)
+      nm, user, phone, email, pass, btn, msg, fine)
   );
   setMode('in');
   if (note) msg.textContent = note;
@@ -433,7 +451,7 @@ function showAuth(note){
 /* ---------- список чатов ---------- */
 function showList(){
   view = {name:'list'};
-  var search = el('input', {type:'search', placeholder:'Найти человека по имени пользователя', autocapitalize:'none'});
+  var search = el('input', {type:'search', placeholder:'Поиск по имени или @username', autocapitalize:'none'});
   var results = el('div');
   var convos = el('div');
   var timer;
@@ -442,7 +460,7 @@ function showList(){
     return el('button', {class:'row', onclick:onclick},
       avatar(p),
       el('div', {class:'rb'},
-        el('div', {class:'rn'}, el('span', {}, p.username), el('span', {}, time || '')),
+        el('div', {class:'rn'}, el('span', {}, dname(p)), el('span', {}, time || '')),
         el('div', {class:'rs'}, el('span', {}, sub || ''), unread ? el('span', {class:'badge'}, String(unread)) : null)));
   }
   function renderConvos(){
@@ -464,17 +482,17 @@ function showList(){
     }));
   }
   async function doSearch(){
-    var q = search.value.trim().replace(/[%_,()*]/g, '');
+    var q = search.value.trim().replace(/^@+/, '').replace(/[%,()*\\]/g, '');
     if (q.length < 2){ results.replaceChildren(); convos.style.display = ''; return; }
     convos.style.display = 'none';
-    var r = await sb.from('profiles').select(PF).ilike('username', '%'+q+'%').neq('id', me.id).limit(20);
-    if (search.value.trim().replace(/[%_,()*]/g, '') !== q) return;
+    var r = await sb.from('profiles').select(PF).or('username.ilike.%'+q+'%,display_name.ilike.%'+q+'%').neq('id', me.id).limit(20);
+    if (search.value.trim().replace(/^@+/, '').replace(/[%,()*\\]/g, '') !== q) return;
     if (r.error){ results.replaceChildren(el('div', {class:'empty'}, 'Поиск не сработал, попробуй ещё раз')); return; }
     var data = r.data || [];
     data.forEach(function(p){ profiles[p.id] = p; });
     if (!data.length){ results.replaceChildren(el('div', {class:'empty'}, 'Никого не нашли. Проверь написание имени.')); return; }
     results.replaceChildren.apply(results, data.map(function(p){
-      return row(p, 'Начать переписку', '', 0, function(){ openChat(p.id); });
+      return row(p, '@' + p.username, '', 0, function(){ openChat(p.id); });
     }));
   }
   search.addEventListener('input', function(){ clearTimeout(timer); timer = setTimeout(doSearch, 250); });
@@ -482,7 +500,7 @@ function showList(){
   view.render = renderConvos;
   app.replaceChildren(
     el('div', {class:'screen'},
-      el('div', {class:'top'}, logo(24), el('button', {class:'meBtn', 'aria-label':'Мой профиль', onclick:showProfile}, avatar(profiles[me.id] || {username:(me.user_metadata && me.user_metadata.username) || '?'}))),
+      el('div', {class:'top'}, logo(24), el('button', {class:'meBtn', 'aria-label':'Мой профиль', onclick:showProfile}, avatar(profiles[me.id] || {username:(me.user_metadata && (me.user_metadata.name || me.user_metadata.username)) || '?'}))),
       el('div', {class:'search'}, search),
       el('div', {class:'scroll'}, results, convos)));
   renderConvos();
@@ -509,7 +527,7 @@ function openChat(peerId){
   function paintHead(){
     var q = profiles[peerId] || p;
     avaHolder.replaceChildren(avatar(q));
-    nameEl.textContent = q.username;
+    nameEl.textContent = dname(q);
     stEl.textContent = q.status || '';
     stEl.style.display = q.status ? '' : 'none';
   }
@@ -559,6 +577,7 @@ function showProfile(){
   view = {name:'profile'};
   var p = profiles[me.id] || {id:me.id, username:(me.user_metadata && me.user_metadata.username) || ''};
   var cur = {avatar: p.avatar || null};
+  var dn = el('input', {type:'text', maxlength:'30', value:p.display_name || p.username || '', autocomplete:'off'});
   var name = el('input', {type:'text', maxlength:'20', value:p.username || '', autocapitalize:'none', autocomplete:'off'});
   var bio = el('textarea', {rows:'3', maxlength:'100', placeholder:'Расскажи о себе (до 100 символов)'});
   bio.value = p.bio || '';
@@ -573,11 +592,11 @@ function showProfile(){
   picker.style.display = 'none';
 
   function drawAva(){
-    avaBox.replaceChildren(avatar({username:name.value || p.username, avatar:cur.avatar}));
+    avaBox.replaceChildren(avatar({username:name.value || p.username, display_name:dn.value, avatar:cur.avatar}));
     Array.prototype.forEach.call(picker.children, function(b){ b.classList.toggle('on', (b.dataset.k || '') === (cur.avatar || '')); });
   }
   var letterBtn = el('button', {'data-k':'', 'aria-label':'Буква', onclick:function(){ cur.avatar = null; drawAva(); }});
-  letterBtn.append(avatar({username:p.username || '?'}));
+  letterBtn.append(avatar({username:p.username || '?', display_name:p.display_name}));
   picker.append(letterBtn);
   AV_KEYS.forEach(function(k){
     var b = el('button', {'data-k':k, onclick:function(){ cur.avatar = k; drawAva(); }});
@@ -585,6 +604,7 @@ function showProfile(){
     picker.append(b);
   });
   name.addEventListener('input', function(){ if (!cur.avatar) drawAva(); });
+  dn.addEventListener('input', function(){ if (!cur.avatar) drawAva(); });
 
   var chips = el('div', {class:'chips'});
   STATUSES.forEach(function(t){
@@ -594,11 +614,12 @@ function showProfile(){
   var saveBtn = el('button', {class:'primary', onclick:save}, 'Сохранить');
   async function save(){
     msgEl.className = 'msg'; msgEl.textContent = '';
-    var u = name.value.trim();
+    var u = name.value.trim(), dv = dn.value.trim();
+    if (!dv){ msgEl.textContent = 'Введи имя'; return; }
     if (!/^[A-Za-z0-9_]{3,20}$/.test(u)){ msgEl.textContent = 'Имя: 3–20 символов, латиница, цифры и _'; return; }
     saveBtn.disabled = true;
     var r = await sb.from('profiles').update({
-      username:u, avatar:cur.avatar, bio:bio.value.trim().slice(0,100), status:status.value.trim().slice(0,30) || null
+      username:u, display_name:dv, avatar:cur.avatar, bio:bio.value.trim().slice(0,100), status:status.value.trim().slice(0,30) || null
     }).eq('id', me.id).select(PF).single();
     saveBtn.disabled = false;
     if (r.error){
@@ -620,7 +641,8 @@ function showProfile(){
           avaBox,
           el('div', {class:'hint'}, 'Нажми на аватарку, чтобы выбрать другую'),
           picker,
-          el('label', {}, 'Имя пользователя'), name,
+          el('label', {}, 'Имя'), dn,
+          el('label', {}, 'Username (по нему тебя находят)'), name,
           el('label', {}, 'О себе'), bio, cnt,
           el('label', {}, 'Статус'), status, chips,
           saveBtn, msgEl,
@@ -642,7 +664,8 @@ function showContact(peerId){
       el('div', {class:'scroll'},
         el('div', {class:'pf'},
           big,
-          el('div', {class:'cname'}, p.username),
+          el('div', {class:'cname'}, dname(p)),
+          el('div', {class:'cst', style:'color:var(--mu)'}, '@' + (p.username || '')),
           p.status ? el('div', {class:'cst'}, p.status) : null,
           el('div', {class:'cbio'}, p.bio || 'Пока ничего о себе не рассказал(а)')))));
 }
