@@ -1,13 +1,1 @@
-["name": "Swiftchat",
-  "short_name": "Swiftchat",
-  "description": "Быстрый мессенджер",
-  "lang": "ru",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#12131e",
-  "theme_color": "#12131e",
-  "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
-  ]
+{"name":"Swiftchat","short_name":"Swiftchat","start_url":"./","scope":"./","display":"standalone","background_color":"#12131e","theme_color":"#12131e","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
