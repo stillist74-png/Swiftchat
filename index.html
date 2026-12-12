@@ -276,6 +276,7 @@ AV.duck = svgw('<rect width="100" height="100" fill="#cfe8ff"/>'
   +'<ellipse cx="50" cy="62" rx="17" ry="9" fill="#ff9a3c"/>'
   +'<path d="M36 62q14 5 28 0" stroke="#d9741a" stroke-width="2" fill="none" stroke-linecap="round"/>');
 var AV_KEYS = ['dog1','dog2','cat1','cat2','cow','duck'];
+var ACT_TEXT = {typing:'печатает…', sticker:'ищет стикер…', voice:'записывает голосовое…'};
 var PF = 'id,username,display_name,avatar,bio,status,last_seen';
 var STATUSES = ['На работе','Занят','Не беспокоить','На встрече','В кино'];
 var ONLINE_MS = 75000;
@@ -575,21 +576,47 @@ function openChat(peerId){
   sendBtn.innerHTML = SENDSVG;
 
   function autosize(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120)+'px'; }
-  input.addEventListener('input', autosize);
+  input.addEventListener('input', function(){
+    autosize();
+    if (view.setActivity) view.setActivity(input.value.trim() ? 'typing' : 'idle');
+  });
   input.addEventListener('keydown', function(e){
     if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(hover:hover)').matches){ e.preventDefault(); doSend(); }
   });
 
   var avaHolder = el('span'), nameEl = el('div', {class:'name'}), stEl = el('div', {class:'st'});
+  var act = '';
   function paintHead(){
     var q = profiles[peerId] || p;
     avaHolder.replaceChildren(avw(q));
     nameEl.textContent = dname(q);
-    stEl.textContent = [seenText(q), q.status].filter(Boolean).join(' · ');
+    stEl.textContent = act ? ACT_TEXT[act] : [seenText(q), q.status].filter(Boolean).join(' · ');
+    stEl.style.color = act ? 'var(--ac2)' : '';
     stEl.style.display = stEl.textContent ? '' : 'none';
   }
   view.paintHead = paintHead;
   paintHead();
+
+  /* что сейчас делает собеседник: печатает, ищет стикер, записывает голосовое */
+  var tk = {};
+  view.tk = tk;
+  view.setActivity = setActivity;
+  var lastAct = 0, lastKind = 'idle';
+  function setActivity(kind){
+    var now = Date.now();
+    if (kind === lastKind && kind === 'idle') return;
+    if (kind !== 'idle' && kind === lastKind && now - lastAct < 2500) return;
+    lastKind = kind; lastAct = now;
+    sb.rpc('set_typing', {p_peer: peerId, p_kind: kind}).then(function(){});
+  }
+  var typTimer = setInterval(async function(){
+    if (view.tk !== tk){ clearInterval(typTimer); return; }
+    if (document.hidden) return;
+    var r = await sb.rpc('get_typing', {p_peer: peerId});
+    if (view.tk !== tk) return;
+    var k = (r && !r.error && ACT_TEXT[r.data]) ? r.data : '';
+    if (k !== act){ act = k; paintHead(); }
+  }, 1500);
   sb.from('profiles').select(PF).eq('id', peerId).single().then(function(r){
     if (r.data){ profiles[peerId] = r.data; if (view.name === 'chat' && view.peer === peerId) paintHead(); }
   });
@@ -616,6 +643,7 @@ function openChat(peerId){
     addMsg(r.data);
     first = true;
     view.render();
+    if (view.setActivity) view.setActivity('idle');
   }
 
   app.replaceChildren(
