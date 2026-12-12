@@ -113,6 +113,10 @@ button{cursor:pointer;border:0;background:none}
 .rb{flex:1;min-width:0}
 .rn{font-weight:800;display:flex;justify-content:space-between;gap:8px}
 .un{color:var(--mu);font-weight:400;font-size:12px}
+.avw{position:relative;display:inline-block;flex:none;line-height:0}
+.dot{position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;background:var(--online,#3ddc84);border:2.5px solid var(--bg)}
+.chat-top .dot{width:11px;height:11px;border-width:2px;border-color:var(--s1)}
+.bigava .dot{width:22px;height:22px;right:4px;bottom:4px;border-width:3px}
 .rn span:last-child{color:var(--mu);font-weight:400;font-size:12px;flex:none}
 .rs{display:flex;justify-content:space-between;gap:8px;color:var(--mu);font-size:14px;margin-top:2px}
 .rs span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -272,8 +276,26 @@ AV.duck = svgw('<rect width="100" height="100" fill="#cfe8ff"/>'
   +'<ellipse cx="50" cy="62" rx="17" ry="9" fill="#ff9a3c"/>'
   +'<path d="M36 62q14 5 28 0" stroke="#d9741a" stroke-width="2" fill="none" stroke-linecap="round"/>');
 var AV_KEYS = ['dog1','dog2','cat1','cat2','cow','duck'];
-var PF = 'id,username,display_name,avatar,bio,status';
+var PF = 'id,username,display_name,avatar,bio,status,last_seen';
 var STATUSES = ['На работе','Занят','Не беспокоить','На встрече','В кино'];
+var ONLINE_MS = 75000;
+function isOnline(p){ return !!(p && p.last_seen && Date.now() - new Date(p.last_seen).getTime() < ONLINE_MS); }
+function seenText(p){
+  if (!p || !p.last_seen) return '';
+  if (isOnline(p)) return 'в сети';
+  var d = new Date(p.last_seen), n = new Date();
+  var pad = function(x){ return String(x).padStart(2, '0'); };
+  var t = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  if (d.toDateString() === n.toDateString()) return 'был(а) в сети в ' + t;
+  var y = new Date(n.getTime() - 86400000);
+  if (d.toDateString() === y.toDateString()) return 'был(а) в сети вчера в ' + t;
+  return 'был(а) в сети ' + pad(d.getDate()) + '.' + pad(d.getMonth() + 1);
+}
+function avw(p){
+  var w = el('span', {class:'avw'}, avatar(p));
+  if (isOnline(p)) w.append(el('i', {class:'dot'}));
+  return w;
+}
 function dname(p){ return (p && (p.display_name || p.username)) || '?'; }
 function normPhone(v){ var d = String(v || '').replace(/\D/g, ''); if (d.length === 11 && d.charAt(0) === '8') d = '7' + d.slice(1); return d; }
 function phoneEmail(d){ return d + '@users.swiftchat.app'; }
@@ -338,9 +360,43 @@ async function markRead(peer){
     .eq('recipient_id', me.id).eq('sender_id', peer).is('read_at', null);
 }
 var pollTimer = null;
+var beatTimer = null, presTimer = null, presBound = false;
 function stopRealtime(){
   if (channel){ sb.removeChannel(channel); channel = null; }
   if (pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+  if (beatTimer){ clearInterval(beatTimer); beatTimer = null; }
+  if (presTimer){ clearInterval(presTimer); presTimer = null; }
+}
+function beat(){
+  if (!me || document.hidden) return;
+  var now = new Date().toISOString();
+  if (profiles[me.id]) profiles[me.id].last_seen = now;
+  sb.from('profiles').update({last_seen: now}).eq('id', me.id).then(function(){});
+}
+async function refreshPresence(){
+  if (!me || document.hidden) return;
+  var ids = {};
+  msgs.forEach(function(m){ ids[peerOf(m)] = 1; });
+  if (view.peer) ids[view.peer] = 1;
+  var list = Object.keys(ids);
+  if (!list.length) return;
+  var r = await sb.from('profiles').select('id,last_seen').in('id', list);
+  if (!r.data) return;
+  r.data.forEach(function(x){ if (profiles[x.id]) profiles[x.id].last_seen = x.last_seen; });
+  if (view.name === 'list' && view.render) view.render();
+  if (view.name === 'chat' && view.paintHead) view.paintHead();
+}
+function startPresence(){
+  if (beatTimer) clearInterval(beatTimer);
+  if (presTimer) clearInterval(presTimer);
+  beat();
+  beatTimer = setInterval(beat, 30000);
+  presTimer = setInterval(refreshPresence, 15000);
+  refreshPresence();
+  if (!presBound){
+    presBound = true;
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden){ beat(); refreshPresence(); } });
+  }
 }
 async function poll(){
   if (!me || document.hidden) return;
@@ -459,7 +515,7 @@ function showList(){
 
   function row(p, sub, time, unread, onclick){
     return el('button', {class:'row', onclick:onclick},
-      avatar(p),
+      avw(p),
       el('div', {class:'rb'},
         el('div', {class:'rn'}, el('span', {}, dname(p)), el('span', {}, time || '')),
         el('div', {class:'rs'}, el('span', {}, sub || ''), unread ? el('span', {class:'badge'}, String(unread)) : null)));
@@ -527,11 +583,12 @@ function openChat(peerId){
   var avaHolder = el('span'), nameEl = el('div', {class:'name'}), stEl = el('div', {class:'st'});
   function paintHead(){
     var q = profiles[peerId] || p;
-    avaHolder.replaceChildren(avatar(q));
+    avaHolder.replaceChildren(avw(q));
     nameEl.textContent = dname(q);
-    stEl.textContent = q.status || '';
-    stEl.style.display = q.status ? '' : 'none';
+    stEl.textContent = [seenText(q), q.status].filter(Boolean).join(' · ');
+    stEl.style.display = stEl.textContent ? '' : 'none';
   }
+  view.paintHead = paintHead;
   paintHead();
   sb.from('profiles').select(PF).eq('id', peerId).single().then(function(r){
     if (r.data){ profiles[peerId] = r.data; if (view.name === 'chat' && view.peer === peerId) paintHead(); }
@@ -655,7 +712,7 @@ function showProfile(){
 function showContact(peerId){
   view = {name:'contact', peer:peerId};
   var p = profiles[peerId] || {id:peerId, username:'…'};
-  var big = el('div', {class:'bigava'}, avatar(p));
+  var big = el('div', {class:'bigava'}, avw(p));
   big.style.pointerEvents = 'none';
   app.replaceChildren(
     el('div', {class:'screen'},
@@ -667,6 +724,7 @@ function showContact(peerId){
           big,
           el('div', {class:'cname'}, dname(p)),
           el('div', {class:'cst', style:'color:var(--mu)'}, '@' + (p.username || '')),
+          seenText(p) ? el('div', {class:'cst', style:'color:' + (isOnline(p) ? 'var(--online,#3ddc84)' : 'var(--mu)')}, seenText(p)) : null,
           p.status ? el('div', {class:'cst'}, p.status) : null,
           el('div', {class:'cbio'}, p.bio || 'Пока ничего о себе не рассказал(а)')))));
 }
@@ -679,6 +737,7 @@ async function start(user){
   await loadMessages();
   await ensureProfiles([me.id]);
   subscribe();
+  startPresence();
   showList();
 }
 sb.auth.onAuthStateChange(function(ev, session){
