@@ -113,6 +113,23 @@ button{cursor:pointer;border:0;background:none}
 .rb{flex:1;min-width:0}
 .rn{font-weight:800;display:flex;justify-content:space-between;gap:8px}
 .un{color:var(--mu);font-weight:400;font-size:12px}
+/* меню сообщения, ответы, удалённые */
+.b{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.b.ghost{background:transparent!important;border:1px dashed rgba(255,255,255,.22);color:var(--mu);font-style:italic}
+.quote{border-left:3px solid rgba(255,255,255,.75);padding:3px 8px;margin:0 0 6px;font-size:13px;border-radius:4px;background:rgba(0,0,0,.18)}
+.quote b{display:block;font-size:12px}
+.quote span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:40;display:flex;align-items:flex-end}
+.sheet{width:100%;max-width:520px;margin:0 auto;background:var(--s1);border-radius:20px 20px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+.sheet .pm{padding:10px 14px;color:var(--mu);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet button{display:block;width:100%;text-align:left;padding:14px;font-size:16px;font-weight:600;border-radius:12px}
+.sheet button:active{background:var(--s2)}
+.sheet button.danger{color:var(--bad)}
+.rbar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--s1);border-top:1px solid var(--s2)}
+.rbar .rq{flex:1;min-width:0;border-left:3px solid var(--ac);padding-left:8px;font-size:13px}
+.rbar .rq b{display:block;color:var(--ac2);font-size:12px}
+.rbar .rq span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mu)}
+.rbar .x{padding:6px 10px;color:var(--mu);font-size:20px}
 /* настройки чата */
 html[data-bubble=sharp] .b{border-radius:5px}
 html[data-bubble=pill] .b{border-radius:22px}
@@ -453,7 +470,7 @@ async function poll(){
   var changed = false;
   r.data.forEach(function(m){
     var old = msgs.find(function(x){ return x.id === m.id; });
-    if (!old || old.read_at !== m.read_at){ addMsg(m); changed = true; }
+    if (!old || old.read_at !== m.read_at || old.deleted_at !== m.deleted_at){ addMsg(m); changed = true; }
   });
   if (!changed) return;
   msgs.sort(function(a,b){ return a.id - b.id; });
@@ -580,7 +597,7 @@ function showList(){
     convos.replaceChildren.apply(convos, items.map(function(it){
       var peer = it[0], m = it[1], p = profiles[peer] || {id:peer, username:'…'};
       var unread = msgs.filter(function(x){ return x.sender_id === peer && x.recipient_id === me.id && !x.read_at; }).length;
-      var sub = (m.sender_id === me.id ? 'Вы: ' : '') + m.body;
+      var sub = m.deleted_at ? 'Сообщение удалено' : (m.sender_id === me.id ? 'Вы: ' : '') + m.body;
       return row(p, sub, fmt(m.created_at), unread, function(){ openChat(peer); });
     }));
   }
@@ -673,20 +690,99 @@ function openChat(peerId){
     var nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 140;
     list.replaceChildren.apply(list, mine.map(function(m){
       var isMe = m.sender_id === me.id;
+      if (m.deleted_at){
+        return el('div', {class:'b ghost '+(isMe ? 'me' : 'them')}, 'Сообщение удалено');
+      }
       var meta = el('span', {class:'meta'}, fmt(m.created_at),
         isMe ? el('span', {class:'tick'+(m.read_at ? ' read' : '')}, m.read_at ? '✓✓' : '✓') : null);
-      return el('div', {class:'b '+(isMe ? 'me' : 'them')}, m.body, meta);
+      var quote = null;
+      if (m.reply_to){
+        var o = msgs.find(function(x){ return x.id === m.reply_to; });
+        quote = el('div', {class:'quote'},
+          el('b', {}, o ? who(o) : 'Сообщение'),
+          el('span', {}, o ? (o.deleted_at ? 'Сообщение удалено' : o.body) : 'Исходное сообщение недоступно'));
+      }
+      var b = el('div', {class:'b '+(isMe ? 'me' : 'them')}, quote, m.body, meta);
+      pressable(b, m);
+      return b;
     }));
     if (first || nearBottom){ list.scrollTop = list.scrollHeight; first = false; }
   };
+
+  /* ---- ответ, копирование, удаление ---- */
+  var replyTo = null;
+  var rbar = el('div', {class:'rbar'});
+  rbar.style.display = 'none';
+  function who(m){ return m.sender_id === me.id ? 'Вы' : dname(profiles[peerId] || p); }
+  function setReply(m){
+    replyTo = m;
+    if (!m){ rbar.style.display = 'none'; rbar.replaceChildren(); return; }
+    rbar.style.display = '';
+    rbar.replaceChildren(
+      el('div', {class:'rq'}, el('b', {}, 'Ответ: ' + who(m)), el('span', {}, m.body)),
+      el('button', {class:'x', 'aria-label':'Отменить ответ', onclick:function(){ setReply(null); }}, '✕'));
+    input.focus();
+  }
+  function copyText(t){
+    function fallback(){
+      var ta = el('textarea', {}); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.append(ta); ta.select();
+      try{ document.execCommand('copy'); toast('Скопировано'); }catch(e){ toast('Не удалось скопировать'); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast('Скопировано'); }, fallback);
+    else fallback();
+  }
+  async function delMsg(m){
+    var r = await sb.from('messages').update({deleted_at:new Date().toISOString(), body:''}).eq('id', m.id).eq('sender_id', me.id).select().single();
+    if (r.error){ toast('Не удалось удалить'); return; }
+    addMsg(r.data);
+    if (replyTo && replyTo.id === m.id) setReply(null);
+    view.render();
+  }
+  function openMenu(m){
+    var scrim = el('div', {class:'scrim', onclick:function(e){ if (e.target === scrim) scrim.remove(); }});
+    var sheet = el('div', {class:'sheet'},
+      el('div', {class:'pm'}, m.body),
+      el('button', {onclick:function(){ scrim.remove(); setReply(m); }}, 'Ответить'),
+      el('button', {onclick:function(){ scrim.remove(); copyText(m.body); }}, 'Копировать'));
+    if (m.sender_id === me.id){
+      var d = el('button', {class:'danger'}, 'Удалить у всех');
+      var armed = false;
+      d.addEventListener('click', function(){
+        if (!armed){ armed = true; d.textContent = 'Нажми ещё раз, чтобы удалить'; return; }
+        scrim.remove(); delMsg(m);
+      });
+      sheet.append(d);
+    }
+    sheet.append(el('button', {onclick:function(){ scrim.remove(); }}, 'Закрыть'));
+    scrim.append(sheet);
+    document.body.append(scrim);
+  }
+  function pressable(node, m){
+    var t = null, sx = 0, sy = 0;
+    function clear(){ if (t){ clearTimeout(t); t = null; } }
+    node.addEventListener('touchstart', function(e){
+      var tt = e.touches[0]; sx = tt.clientX; sy = tt.clientY; clear();
+      t = setTimeout(function(){ t = null; if (navigator.vibrate) navigator.vibrate(15); openMenu(m); }, 420);
+    }, {passive:true});
+    node.addEventListener('touchmove', function(e){
+      var tt = e.touches[0];
+      if (Math.abs(tt.clientX - sx) > 10 || Math.abs(tt.clientY - sy) > 10) clear();
+    }, {passive:true});
+    node.addEventListener('touchend', clear);
+    node.addEventListener('touchcancel', clear);
+    node.addEventListener('contextmenu', function(e){ e.preventDefault(); clear(); openMenu(m); });
+  }
 
   async function doSend(){
     var body = input.value.trim();
     if (!body) return;
     input.value = ''; autosize();
-    var r = await sb.from('messages').insert({sender_id:me.id, recipient_id:peerId, body:body}).select().single();
+    var r = await sb.from('messages').insert({sender_id:me.id, recipient_id:peerId, body:body, reply_to: replyTo ? replyTo.id : null}).select().single();
     if (r.error){ input.value = body; autosize(); toast('Сообщение не отправлено'); return; }
     addMsg(r.data);
+    setReply(null);
     first = true;
     view.render();
     if (view.setActivity) view.setActivity('idle');
@@ -698,6 +794,7 @@ function openChat(peerId){
         el('button', {class:'back', 'aria-label':'Назад', onclick:showList}, '←'),
         el('button', {class:'who', onclick:function(){ showContact(peerId); }}, avaHolder, el('div', {class:'wt'}, nameEl, stEl))),
       list,
+      rbar,
       el('div', {class:'composer'}, input, sendBtn)));
   view.render();
   markRead(peerId).then(function(){ if (view.name === 'chat') view.render(); });
