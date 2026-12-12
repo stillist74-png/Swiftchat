@@ -12,6 +12,42 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Swiftchat</title>
+<script>
+(function(){
+  try{
+    function icon(sz){
+      var c = document.createElement('canvas'); c.width = c.height = sz;
+      var x = c.getContext('2d');
+      var g = x.createLinearGradient(0, 0, sz, sz);
+      g.addColorStop(0, '#7b6cff'); g.addColorStop(1, '#4f9bff');
+      x.fillStyle = g; x.fillRect(0, 0, sz, sz);
+      var k = sz / 512;
+      x.fillStyle = '#ffd23f'; x.beginPath();
+      [[275.5,112.7],[151.8,275.5],[232.5,275.5],[210.4,399.3],[360.2,223.4],[274.2,223.4]].forEach(function(p, i){
+        x[i ? 'lineTo' : 'moveTo'](p[0]*k, p[1]*k);
+      });
+      x.closePath(); x.fill();
+      return c.toDataURL('image/png');
+    }
+    var base = new URL('./', location.href).href;
+    var m = {
+      name:'Swiftchat', short_name:'Swiftchat', lang:'ru',
+      id:base, start_url:base, scope:base, display:'standalone',
+      background_color:'#12131e', theme_color:'#12131e',
+      icons:[
+        {src:icon(192), sizes:'192x192', type:'image/png', purpose:'any'},
+        {src:icon(512), sizes:'512x512', type:'image/png', purpose:'any'}
+      ]
+    };
+    var url = URL.createObjectURL(new Blob([JSON.stringify(m)], {type:'application/manifest+json'}));
+    var l = document.querySelector('link[rel=manifest]');
+    if (!l){ l = document.createElement('link'); l.rel = 'manifest'; document.head.appendChild(l); }
+    l.href = url;
+    var ai = document.querySelector('link[rel=apple-touch-icon]');
+    if (ai) ai.href = icon(180);
+  }catch(e){}
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
