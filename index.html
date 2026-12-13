@@ -556,10 +556,20 @@ function toggleRow(label, hint, on, fn){
   return el('div', {class:'trow'}, el('div', {class:'tl'}, el('b', {}, label), hint ? el('small', {}, hint) : null), swt(on, fn));
 }
 function imgInfo(body){
-  var m = /^::img:([A-Za-z0-9\/_.\-]+)::$/.exec(body || '');
-  if (!m || m[1].indexOf('..') > -1) return null;
-  var d = /-(\d{2,4})x(\d{2,4})\.jpg$/.exec(m[1]);
-  return {path:m[1], w:d ? +d[1] : 0, h:d ? +d[2] : 0};
+  var m = /^::(p?img):([A-Za-z0-9\/_.\-]+)::$/.exec(body || '');
+  if (!m || m[2].indexOf('..') > -1) return null;
+  var d = /-(\d{2,4})x(\d{2,4})\.jpg$/.exec(m[2]);
+  return {path:m[2], w:d ? +d[1] : 0, h:d ? +d[2] : 0, priv:m[1] === 'pimg'};
+}
+var signedCache = {};
+function cachedSigned(path){ var c = signedCache[path]; return (c && c.exp > Date.now() + 120000) ? c.url : null; }
+async function signedUrl(path){
+  var c = cachedSigned(path);
+  if (c) return c;
+  var r = await sb.storage.from('chat').createSignedUrl(path, 3600);
+  if (r.error || !r.data || !r.data.signedUrl) return null;
+  signedCache[path] = {url:r.data.signedUrl, exp:Date.now() + 3600 * 1000};
+  return r.data.signedUrl;
 }
 function isMedia(body){ return isSticker(body) || !!imgInfo(body); }
 function mediaUrl(path){ return SB_URL + '/storage/v1/object/public/media/' + path; }
@@ -580,9 +590,9 @@ function shrink(file, max, quality, square){
     im.src = url;
   });
 }
-async function uploadImage(r, prefix){
+async function uploadImage(r, prefix, bucket){
   var path = me.id + '/' + prefix + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '-' + r.w + 'x' + r.h + '.jpg';
-  var u = await sb.storage.from('media').upload(path, r.blob, {contentType:'image/jpeg', cacheControl:'31536000'});
+  var u = await sb.storage.from(bucket || 'media').upload(path, r.blob, {contentType:'image/jpeg', cacheControl:'31536000'});
   if (u.error) throw u.error;
   return path;
 }
@@ -988,9 +998,17 @@ function openChat(peerId){
       var ii = imgInfo(m.body);
       var core;
       if (ii){
-        core = el('img', {class:'pic', src:mediaUrl(ii.path), alt:'Фото', loading:'lazy'});
+        core = el('img', {class:'pic', alt:'Фото', loading:'lazy'});
         if (ii.w && ii.h) core.style.aspectRatio = ii.w + ' / ' + ii.h;
-        core.addEventListener('click', function(){ openViewer(mediaUrl(ii.path)); });
+        if (ii.priv){
+          var cu = cachedSigned(ii.path);
+          if (cu) core.src = cu;
+          else signedUrl(ii.path).then(function(u){ if (u) core.src = u; });
+          core.addEventListener('click', function(){ signedUrl(ii.path).then(function(u){ if (u) openViewer(u); }); });
+        } else {
+          core.src = mediaUrl(ii.path);
+          core.addEventListener('click', function(){ openViewer(mediaUrl(ii.path)); });
+        }
         core.addEventListener('load', function(){ if (view.name === 'chat' && list.scrollHeight - list.scrollTop - list.clientHeight < 420) list.scrollTop = list.scrollHeight; });
       } else if (sk){
         core = el('div', {class:'stk'});
@@ -1030,8 +1048,10 @@ function openChat(peerId){
     else fallback();
   }
   async function delMsg(m){
+    var pii = imgInfo(m.body);
     var r = await sb.from('messages').update({deleted_at:new Date().toISOString(), body:''}).eq('id', m.id).eq('sender_id', me.id).select().single();
     if (r.error){ toast('Не удалось удалить'); return; }
+    if (pii && pii.priv) sb.storage.from('chat').remove([pii.path]).then(function(){});
     addMsg(r.data);
     if (replyTo && replyTo.id === m.id) setReply(null);
     view.render();
@@ -1117,8 +1137,8 @@ function openChat(peerId){
       uploading = true; toast('Отправляю фото…');
       try{
         var r = await shrink(file, 1280, 0.82, false);
-        var path = await uploadImage(r, '');
-        var ins = await sb.from('messages').insert({sender_id:me.id, recipient_id:peerId, body:'::img:' + path + '::', reply_to: replyTo ? replyTo.id : null}).select().single();
+        var path = await uploadImage(r, '', 'chat');
+        var ins = await sb.from('messages').insert({sender_id:me.id, recipient_id:peerId, body:'::pimg:' + path + '::', reply_to: replyTo ? replyTo.id : null}).select().single();
         if (ins.error) throw ins.error;
         addMsg(ins.data); setReply(null); first = true; view.render();
       }catch(e){ toast('Фото не отправлено'); }
@@ -1599,4 +1619,4 @@ setTimeout(function(){
 })();
 </script>
 </body>
-  </html>
+</html>                                                                                                                                                                               </html>
