@@ -12,42 +12,6 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Swiftchat</title>
-<script>
-(function(){
-  try{
-    function icon(sz){
-      var c = document.createElement('canvas'); c.width = c.height = sz;
-      var x = c.getContext('2d');
-      var g = x.createLinearGradient(0, 0, sz, sz);
-      g.addColorStop(0, '#7b6cff'); g.addColorStop(1, '#4f9bff');
-      x.fillStyle = g; x.fillRect(0, 0, sz, sz);
-      var k = sz / 512;
-      x.fillStyle = '#ffd23f'; x.beginPath();
-      [[275.5,112.7],[151.8,275.5],[232.5,275.5],[210.4,399.3],[360.2,223.4],[274.2,223.4]].forEach(function(p, i){
-        x[i ? 'lineTo' : 'moveTo'](p[0]*k, p[1]*k);
-      });
-      x.closePath(); x.fill();
-      return c.toDataURL('image/png');
-    }
-    var base = new URL('./', location.href).href;
-    var m = {
-      name:'Swiftchat', short_name:'Swiftchat', lang:'ru',
-      id:base, start_url:base, scope:base, display:'standalone',
-      background_color:'#0B0D12', theme_color:'#0B0D12',
-      icons:[
-        {src:icon(192), sizes:'192x192', type:'image/png', purpose:'any'},
-        {src:icon(512), sizes:'512x512', type:'image/png', purpose:'any'}
-      ]
-    };
-    var url = URL.createObjectURL(new Blob([JSON.stringify(m)], {type:'application/manifest+json'}));
-    var l = document.querySelector('link[rel=manifest]');
-    if (!l){ l = document.createElement('link'); l.rel = 'manifest'; document.head.appendChild(l); }
-    l.href = url;
-    var ai = document.querySelector('link[rel=apple-touch-icon]');
-    if (ai) ai.href = icon(180);
-  }catch(e){}
-})();
-</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -264,6 +228,11 @@ html[data-bubble=sharp] .mw.them .b{border-radius:6px 6px 6px 0}
 .banner{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#2A1A1A;color:#F2A0A0;font-size:13px}
 .banner span{flex:1}
 .unb{height:36px;padding:0 12px;border-radius:10px;background:#3A1414;color:#F26D6D;font-size:13px;font-weight:600}
+.tabp{flex:1;height:40px;border-radius:12px;font-size:15px;font-weight:600;background:var(--s1);color:var(--tx)}
+.tabp.on{background:var(--ac);color:#fff}
+.icgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.icb{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0 14px;border-radius:18px;background:var(--s1);font-size:15px;font-weight:600;border:2px solid transparent}
+.icb.on{border-color:var(--cy)}
 @media (prefers-reduced-motion:reduce){#splash{transition:none}.load-dot{animation:none}}
 </style>
 </head>
@@ -395,7 +364,7 @@ var SENDSVG = '<svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l
 
 /* ---------- настройки чата (хранятся на этом устройстве) ---------- */
 var SET_KEY = 'swiftchat.settings';
-var SET_DEF = {bubble:'round', bg:'p1', online:0, sound:true, vibrate:true, hideOnline:false, hideTyping:false};
+var SET_DEF = {icon:'A', bubble:'round', bg:'p1', online:0, sound:true, vibrate:true, hideOnline:false, hideTyping:false};
 var BUBBLES = [['round','Классика'], ['gradient','Градиент'], ['outline','Контур'], ['sharp','Острый']];
 var BG = [
   {id:'p1', label:'Каракули', base:'#0B0D12'},
@@ -416,6 +385,7 @@ function loadSettings(){
   if (r.bubble === 'classic' || r.bubble === 'pill') r.bubble = 'round';
   if (!BUBBLES.some(function(b){ return b[0] === r.bubble; })) r.bubble = 'round';
   if (!BG.some(function(b){ return b.id === r.bg; })) r.bg = 'p1';
+  if (['A','B','C','D'].indexOf(r.icon) < 0) r.icon = 'A';
   if (typeof r.online !== 'number' || r.online < 0 || r.online >= DOTS.length) r.online = 0;
   return r;
 }
@@ -443,6 +413,50 @@ function ping(){
 }
 function seenOnboarding(){ try{ return localStorage.getItem('swiftchat.onboarded') === '1'; }catch(e){ return true; } }
 function favAvatar(){ var a = el('div', {class:'ava'}); a.innerHTML = useSvg('a-saved', 100); return a; }
+
+
+/* ---------- иконка приложения: рисунки для установки и значка вкладки ---------- */
+function iconSvgString(id){
+  var sym = document.getElementById('i' + id);
+  if (!sym) return null;
+  var defs = '';
+  ['gg', 'gc'].forEach(function(g){ var n = document.getElementById(g); if (n) defs += n.outerHTML; });
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><defs>' + defs + '</defs>' + sym.innerHTML + '</svg>';
+}
+function renderIcon(id, size){
+  return new Promise(function(res){
+    var svg = iconSvgString(id);
+    if (!svg) return res(null);
+    var img = new Image();
+    img.onload = function(){
+      try{
+        var c = document.createElement('canvas'); c.width = c.height = size;
+        c.getContext('2d').drawImage(img, 0, 0, size, size);
+        res(c.toDataURL('image/png'));
+      }catch(e){ res(null); }
+    };
+    img.onerror = function(){ res(null); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+async function buildIcons(){
+  try{
+    var id = settings.icon;
+    var p192 = await renderIcon(id, 192), p512 = await renderIcon(id, 512), p180 = await renderIcon(id, 180);
+    if (!p192 || !p512) return;
+    var base = new URL('./', location.href).href;
+    var man = {name:'Swiftchat', short_name:'Swiftchat', lang:'ru', id:base, start_url:base, scope:base, display:'standalone',
+      background_color:'#0B0D12', theme_color:'#0B0D12',
+      icons:[{src:p192, sizes:'192x192', type:'image/png', purpose:'any'}, {src:p512, sizes:'512x512', type:'image/png', purpose:'any'}]};
+    var url = URL.createObjectURL(new Blob([JSON.stringify(man)], {type:'application/manifest+json'}));
+    var l = document.querySelector('link[rel=manifest]');
+    if (!l){ l = document.createElement('link'); l.rel = 'manifest'; document.head.appendChild(l); }
+    if (l._u) URL.revokeObjectURL(l._u);
+    l._u = url; l.href = url;
+    var ai = document.querySelector('link[rel=apple-touch-icon]'); if (ai) ai.href = p180;
+    var fi = document.querySelector('link[rel=icon]'); if (fi) fi.href = p192;
+  }catch(e){}
+}
 
 /* ---------- помощники ---------- */
 function el(tag, props){
@@ -520,7 +534,7 @@ function tickSvg(read){
 }
 function iconSvg(px){
   var s = el('span', {class:'appico'});
-  s.innerHTML = '<svg viewBox="0 0 400 400" role="img" aria-label="Swiftchat" width="' + px + '" height="' + px + '"><use href="#iA" width="400" height="400"/></svg>';
+  s.innerHTML = '<svg viewBox="0 0 400 400" role="img" aria-label="Swiftchat" width="' + px + '" height="' + px + '"><use href="#i' + settings.icon + '" width="400" height="400"/></svg>';
   return s;
 }
 function backBtn(fn, flat){
@@ -1382,11 +1396,32 @@ function showSettings(){
           avatar(p), el('span', {class:'ptx'}, el('span', {class:'pt'}, 'Мой профиль'), el('span', {class:'ps'}, '@' + (p.username || ''))), chev()),
         menu)));
 }
-function showSettingsSub(key){
+function showSettingsSub(key, sub){
   view = {name:'settings'};
   var TITLES = {chats:'Чаты', notif:'Уведомления', privacy:'Конфиденциальность', data:'Данные и память', lang:'Язык'};
   var body = [];
-  if (key === 'chats'){
+  function chatTabs(){
+    var w = el('div', {style:'display:flex;gap:8px'});
+    [['look','Оформление'], ['icon','Иконка приложения']].forEach(function(t){
+      w.append(el('button', {class:'tabp' + ((sub || 'look') === t[0] ? ' on' : ''), onclick:function(){ showSettingsSub('chats', t[0]); }}, t[1]));
+    });
+    return w;
+  }
+  if (key === 'chats' && sub === 'icon'){
+    var igrid = el('div', {class:'icgrid'});
+    ['A','B','C','D'].forEach(function(id){
+      var b = el('button', {class:'icb' + (settings.icon === id ? ' on' : ''), onclick:function(){
+        settings.icon = id; saveSettings(); buildIcons(); showSettingsSub('chats', 'icon');
+      }});
+      b.innerHTML = '<svg width="112" height="112" viewBox="0 0 400 400" aria-hidden="true"><use href="#i' + id + '" width="400" height="400"/></svg>';
+      b.append('Вариант ' + id);
+      igrid.append(b);
+    });
+    body = [chatTabs(),
+      el('div', {class:'hint', style:'font-size:14px'}, 'Выберите иконку приложения'),
+      igrid,
+      el('div', {class:'hint'}, 'Иконка меняется внутри приложения сразу. На рабочем столе новая иконка появится, когда вы заново установите приложение.')];
+  } else if (key === 'chats'){
     var prev = bgBox(settings.bg, 'prevbox');
     prev.append(el('div', {class:'in'},
       el('div', {class:'mw them'}, el('div', {class:'b'}, 'Привет! Как дела?'), el('div', {class:'mrow'}, '12:30')),
@@ -1419,7 +1454,7 @@ function showSettingsSub(key){
       }}, t);
       tiles.append(btn);
     });
-    body = [prev,
+    body = [chatTabs(), prev,
       el('div', {class:'hint', style:'font-size:14px'}, 'Стиль пузыря'), bchips,
       el('div', {class:'hint', style:'font-size:14px'}, 'Цвет индикатора «в сети»'), dsel,
       el('div', {class:'hint', style:'font-size:14px'}, 'Фон переписки'), tiles,
@@ -1549,6 +1584,7 @@ if ('serviceWorker' in navigator){
   fit();
 })();
 
+buildIcons();
 var spl = document.getElementById('splash');
 (function(){
   var d = el('div', {class:'dots3'});
