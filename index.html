@@ -50,7 +50,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#12131e; --s1:#1b1d30; --s2:#262a47; --tx:#eceefc; --mu:#8e93b8;
@@ -58,7 +58,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--tx);
-  font-family:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+  font-family:'Onest','Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 #app{position:fixed;top:0;left:0;right:0;height:var(--appH,100dvh);transform:translateY(var(--appT,0px))}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
@@ -66,19 +66,19 @@ button{cursor:pointer;border:0;background:none}
   padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 
 /* логотип */
-.logo{font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.logo{font-family:'Unbounded','Onest',system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
 .bolt{display:inline-block;width:.6em;height:.9em;margin:0 .03em;vertical-align:-.12em;color:var(--bolt)}
 .bolt svg{width:100%;height:100%;fill:currentColor;display:block}
 
 /* заставка */
 #splash{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;
   align-items:center;justify-content:center;transition:opacity .5s}
-#splash .logo{font-size:44px}
+#splash .logo{font-size:36px}
 #splash.off{opacity:0;pointer-events:none}
 
 /* вход */
 .auth{padding:0 24px;justify-content:center;max-width:420px;margin:0 auto;width:100%}
-.auth .brand{text-align:center;font-size:40px}
+.auth .brand{text-align:center;font-size:32px}
 .auth .tag{text-align:center;color:var(--mu);margin:6px 0 28px}
 .tabs{display:flex;background:var(--s1);border-radius:14px;padding:4px;margin-bottom:14px}
 .tab{flex:1;padding:10px;border-radius:11px;color:var(--mu);font-weight:600}
@@ -113,6 +113,30 @@ button{cursor:pointer;border:0;background:none}
 .rb{flex:1;min-width:0}
 .rn{font-weight:800;display:flex;justify-content:space-between;gap:8px}
 .un{color:var(--mu);font-weight:400;font-size:12px}
+.ava.fav svg{width:52%;height:52%}
+html[data-bg=snow] .msgs{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cg stroke='white' stroke-opacity='.22' stroke-width='1.6' stroke-linecap='round' fill='none'%3E%3Cpath d='M28 18v20M18 28h20M21 21l14 14M35 21L21 35'/%3E%3Cpath d='M98 70v14M91 77h14M93 72l10 10M103 72L93 82'/%3E%3Cpath d='M58 112v10M53 117h10M54.5 113.5l7 7M61.5 113.5l-7 7'/%3E%3C/g%3E%3C/svg%3E") 0 0/140px 140px,linear-gradient(180deg,#14203a,#12131e)}
+.tabsbar{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 4px;flex:none;scrollbar-width:none}
+.tabsbar::-webkit-scrollbar{display:none}
+.tabsbar .chip{white-space:nowrap;flex:none}
+.trow{display:flex;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid var(--s1)}
+.trow .tl{flex:1;min-width:0}
+.trow .tl b{display:block;font-weight:600}
+.trow .tl small{display:block;color:var(--mu);font-size:12.5px;margin-top:3px;line-height:1.35}
+.swt{width:48px;height:28px;border-radius:14px;background:var(--s2);position:relative;flex:none;padding:0}
+.swt::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+.swt.on{background:var(--ac)}
+.swt.on::after{transform:translateX(20px)}
+.btn2{width:100%;margin-top:12px;padding:13px;border-radius:14px;background:var(--s1);font-weight:600}
+.btn2:active{background:var(--s2)}
+.ob{padding:0 28px;justify-content:center;align-items:center;text-align:center;max-width:420px;margin:0 auto;width:100%}
+.ob-art{width:170px;height:170px;display:flex;align-items:center;justify-content:center;margin-bottom:22px}
+.ob-art svg{width:100%;height:100%}
+.ob-t{font-family:'Unbounded','Onest',sans-serif;font-weight:800;font-size:26px;margin-bottom:10px}
+.ob-d{color:var(--mu);line-height:1.5;min-height:72px}
+.ob-dots{display:flex;gap:8px;justify-content:center;margin:18px 0 22px}
+.ob-dots i{width:8px;height:8px;border-radius:50%;background:var(--s2)}
+.ob-dots i.on{background:var(--ac);width:22px;border-radius:4px}
+.ob .primary{max-width:320px}
 /* фото */
 .ava img{width:100%;height:100%;object-fit:cover;display:block}
 .clipbtn{flex:none;width:40px;height:44px;color:var(--mu);display:flex;align-items:center;justify-content:center}
@@ -257,12 +281,12 @@ var SENDSVG = '<svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l
 
 /* ---------- настройки чата (хранятся на этом устройстве) ---------- */
 var SET_KEY = 'swiftchat.settings';
-var SET_DEF = {bubble:'classic', fs:'m', out:0, bg:'default', online:0};
+var SET_DEF = {bubble:'classic', fs:'m', out:0, bg:'default', online:0, sound:true, vibrate:true, hideOnline:false, hideTyping:false};
 var OUTS = [['Фиолетовый','#7b6cff','#5b8cff'], ['Синий','#3b82f6','#06b6d4'], ['Зелёный','#22b573','#13a0a0'], ['Розовый','#ff6b9d','#c44bff'], ['Оранжевый','#ff8a3d','#ff5d73']];
 var ONS = [['Зелёный','#3ddc84'], ['Синий','#4f9bff'], ['Оранжевый','#ffb020'], ['Розовый','#ff6b9d']];
 var BUBBLES = [['classic','Классика'], ['sharp','Острые'], ['pill','Овальные']];
 var FSS = [['s','Мелкий'], ['m','Средний'], ['l','Крупный']];
-var BGS = [['default','Сияние'], ['plain','Однотонный'], ['dots','Точки'], ['grid','Сетка'], ['aurora','Аврора'], ['sunset','Закат']];
+var BGS = [['default','Сияние'], ['plain','Однотонный'], ['dots','Точки'], ['grid','Сетка'], ['aurora','Аврора'], ['sunset','Закат'], ['snow','Снежинки']];
 var settings = loadSettings();
 function loadSettings(){
   var o = {};
@@ -282,6 +306,27 @@ function applySettings(){
   r.setAttribute('data-bg', String(settings.bg));
 }
 applySettings();
+var actx = null;
+function ping(){
+  if (settings.sound){
+    try{
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+      o.type = 'sine'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(t + 0.4);
+    }catch(e){}
+  }
+  if (settings.vibrate && navigator.vibrate) navigator.vibrate(40);
+}
+function seenOnboarding(){ try{ return localStorage.getItem('swiftchat.onboarded') === '1'; }catch(e){ return true; } }
+function favAvatar(){
+  var a = el('div', {class:'ava fav', style:'background:linear-gradient(135deg,#4f9bff,#7b6cff)'});
+  a.innerHTML = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M7 3h10a1 1 0 011 1v17l-6-4-6 4V4a1 1 0 011-1z"/></svg>';
+  return a;
+}
 
 /* ---------- помощники ---------- */
 function el(tag, props){
@@ -551,7 +596,7 @@ function stopRealtime(){
   if (presTimer){ clearInterval(presTimer); presTimer = null; }
 }
 function beat(){
-  if (!me || document.hidden) return;
+  if (!me || document.hidden || settings.hideOnline) return;
   var now = new Date().toISOString();
   if (profiles[me.id]) profiles[me.id].last_seen = now;
   sb.from('profiles').update({last_seen: now}).eq('id', me.id).then(function(){});
@@ -587,12 +632,14 @@ async function poll(){
     .or('sender_id.eq.'+me.id+',recipient_id.eq.'+me.id)
     .order('created_at', {ascending:false}).limit(60);
   if (r.error || !r.data) return;
-  var changed = false;
+  var changed = false, incoming = false;
   r.data.forEach(function(m){
     var old = msgs.find(function(x){ return x.id === m.id; });
+    if (!old && m.recipient_id === me.id && m.sender_id !== me.id) incoming = true;
     if (!old || old.read_at !== m.read_at || old.deleted_at !== m.deleted_at){ addMsg(m); changed = true; }
   });
   if (!changed) return;
+  if (incoming) ping();
   msgs.sort(function(a,b){ return a.id - b.id; });
   await ensureProfiles(msgs.map(peerOf));
   if (view.name === 'chat') markRead(view.peer);
@@ -610,7 +657,9 @@ function subscribe(){
       var m = payload.new;
       if (!m || !m.id) return;
       if (m.sender_id !== me.id && m.recipient_id !== me.id) return;
+      var isNew = !msgs.some(function(x){ return x.id === m.id; });
       addMsg(m);
+      if (isNew && payload.eventType === 'INSERT' && m.recipient_id === me.id && m.sender_id !== me.id) ping();
       await ensureProfiles([peerOf(m)]);
       if (view.name === 'chat' && payload.eventType === 'INSERT' &&
           m.recipient_id === me.id && peerOf(m) === view.peer) markRead(view.peer);
@@ -679,7 +728,7 @@ function showAuth(note){
   }
   app.replaceChildren(
     el('div', {class:'screen auth'},
-      el('div', {class:'brand'}, logo(40)),
+      el('div', {class:'brand'}, logo(32)),
       el('p', {class:'tag'}, 'Сообщения без задержек'),
       el('div', {class:'tabs'}, tabIn, tabUp),
       nm, user, phone, email, pass, btn, msg, fine)
@@ -706,20 +755,25 @@ function showList(){
   function renderConvos(){
     var map = new Map();
     msgs.forEach(function(m){ map.set(peerOf(m), m); });
+    var favMsg = map.get(me.id);
+    map.delete(me.id);
     var items = Array.from(map.entries()).sort(function(a,b){
       return new Date(b[1].created_at) - new Date(a[1].created_at);
     });
-    if (!items.length){
-      convos.replaceChildren(el('div', {class:'empty'},
-        'Переписок пока нет. Найди друга по имени пользователя в поле выше и напиши ему первым.'));
-      return;
-    }
-    convos.replaceChildren.apply(convos, items.map(function(it){
+    var favRow = el('button', {class:'row', onclick:function(){ openChat(me.id); }},
+      el('span', {class:'avw'}, favAvatar()),
+      el('div', {class:'rb'},
+        el('div', {class:'rn'}, el('span', {}, 'Избранное'), el('span', {}, favMsg ? fmt(favMsg.created_at) : '')),
+        el('div', {class:'rs'}, el('span', {}, favMsg ? mtext(favMsg) : 'Сохраняй сюда заметки и фото'))));
+    var rows = items.map(function(it){
       var peer = it[0], m = it[1], p = profiles[peer] || {id:peer, username:'…'};
       var unread = msgs.filter(function(x){ return x.sender_id === peer && x.recipient_id === me.id && !x.read_at; }).length;
       var sub = m.deleted_at ? 'Сообщение удалено' : (m.sender_id === me.id ? 'Вы: ' : '') + mtext(m);
       return row(p, sub, fmt(m.created_at), unread, function(){ openChat(peer); });
-    }));
+    });
+    var all = [favRow].concat(rows);
+    if (!rows.length) all.push(el('div', {class:'empty'}, 'Переписок пока нет. Найди друга по имени в поле выше и напиши ему первым.'));
+    convos.replaceChildren.apply(convos, all);
   }
   async function doSearch(){
     var q = search.value.trim().replace(/^@+/, '').replace(/[%,()*\\]/g, '');
@@ -751,8 +805,9 @@ async function logout(){ await sb.auth.signOut(); }
 function openChat(peerId){
   view = {name:'chat', peer:peerId};
   var p = profiles[peerId] || {id:peerId, username:'…'};
+  var fav = (peerId === me.id);
   var list = el('div', {class:'msgs'});
-  var input = el('textarea', {rows:'1', placeholder:'Сообщение'});
+  var input = el('textarea', {rows:'1', placeholder: fav ? 'Заметка' : 'Сообщение'});
   var sendBtn = el('button', {class:'send', 'aria-label':'Отправить', onclick:doSend,
     onpointerdown:function(e){ e.preventDefault(); }});
   sendBtn.innerHTML = SENDSVG;
@@ -770,6 +825,7 @@ function openChat(peerId){
   var act = '';
   function paintHead(){
     var q = profiles[peerId] || p;
+    if (fav){ avaHolder.replaceChildren(favAvatar()); nameEl.textContent = 'Избранное'; stEl.textContent = 'Только для тебя'; stEl.style.display = ''; return; }
     avaHolder.replaceChildren(avw(q));
     nameEl.textContent = dname(q);
     stEl.textContent = act ? ACT_TEXT[act] : [seenText(q), q.status].filter(Boolean).join(' · ');
@@ -786,6 +842,7 @@ function openChat(peerId){
   view.setActivity = setActivity;
   var lastAct = 0, lastKind = 'idle';
   function setActivity(kind){
+    if (fav || settings.hideTyping) return;
     var now = Date.now();
     if (kind === lastKind && kind === 'idle') return;
     if (kind !== 'idle' && kind === lastKind && now - lastAct < 2500) return;
@@ -795,6 +852,7 @@ function openChat(peerId){
   var typTimer = setInterval(async function(){
     if (view.tk !== tk){ clearInterval(typTimer); return; }
     if (document.hidden) return;
+    if (fav) return;
     var r = await sb.rpc('get_typing', {p_peer: peerId});
     if (view.tk !== tk) return;
     var k = (r && !r.error && ACT_TEXT[r.data]) ? r.data : '';
@@ -814,7 +872,7 @@ function openChat(peerId){
         return el('div', {class:'b ghost '+(isMe ? 'me' : 'them')}, 'Сообщение удалено');
       }
       var meta = el('span', {class:'meta'}, fmt(m.created_at),
-        isMe ? el('span', {class:'tick'+(m.read_at ? ' read' : '')}, m.read_at ? '✓✓' : '✓') : null);
+        (isMe && !fav) ? el('span', {class:'tick'+(m.read_at ? ' read' : '')}, m.read_at ? '✓✓' : '✓') : null);
       var quote = null;
       if (m.reply_to){
         var o = msgs.find(function(x){ return x.id === m.reply_to; });
@@ -983,7 +1041,7 @@ function openChat(peerId){
     el('div', {class:'screen'},
       el('div', {class:'chat-top'},
         el('button', {class:'back', 'aria-label':'Назад', onclick:showList}, '←'),
-        el('button', {class:'who', onclick:function(){ showContact(peerId); }}, avaHolder, el('div', {class:'wt'}, nameEl, stEl))),
+        el('button', {class:'who', onclick:function(){ if (!fav) showContact(peerId); }}, avaHolder, el('div', {class:'wt'}, nameEl, stEl))),
       list,
       rbar,
       stp,
@@ -1113,18 +1171,17 @@ function gearBtn(){
   b.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/></svg>';
   return b;
 }
-function showSettings(){
+function showSettings(tab){
+  if (typeof tab !== 'string') tab = 'chats';
   view = {name:'settings'};
-  var prev = el('div', {class:'msgs prev'},
-    el('div', {class:'row2'}, el('span', {class:'avw'}, avatar({username:'Анна'}), el('i', {class:'dot'})), 'Анна · в сети'),
-    el('div', {class:'b them'}, 'Привет! Как дела?', el('span', {class:'meta'}, '12:30')),
-    el('div', {class:'b me'}, 'Отлично, спасибо!', el('span', {class:'meta'}, '12:31', el('span', {class:'tick read'}, '✓✓'))));
+  var TABS = [['chats','Чаты'], ['notif','Уведомления'], ['privacy','Конфиденциальность'], ['data','Данные и память'], ['lang','Язык']];
+  var body = el('div', {class:'pf'});
 
   function group(label, items, key, swatch){
     var row = el('div', {class:'set-row'});
     items.forEach(function(it, i){
       var val = swatch ? i : it[0];
-      var b = el(swatch ? 'button' : 'button', {class: swatch ? 'sw' : 'chip', 'aria-label':it[0], onclick:function(){
+      var b = el('button', {class: swatch ? 'sw' : 'chip', 'aria-label':it[0], onclick:function(){
         settings[key] = val; saveSettings(); applySettings(); mark();
       }});
       if (swatch) b.style.background = it.length > 2 ? 'linear-gradient(135deg,' + it[1] + ',' + it[2] + ')' : it[1];
@@ -1136,21 +1193,120 @@ function showSettings(){
     mark();
     return [el('label', {}, label), row];
   }
+  function toggleRow(label, key, hint, onChange){
+    var sw = el('button', {class:'swt' + (settings[key] ? ' on' : ''), role:'switch', 'aria-label':label});
+    sw.addEventListener('click', function(){
+      settings[key] = !settings[key]; saveSettings();
+      sw.classList.toggle('on', !!settings[key]);
+      if (onChange) onChange(!!settings[key]);
+    });
+    return el('div', {class:'trow'}, el('div', {class:'tl'}, el('b', {}, label), hint ? el('small', {}, hint) : null), sw);
+  }
+  function note(t){ return el('div', {class:'hint', style:'margin-top:14px'}, t); }
+
+  var builders = {
+    chats: function(){
+      return [
+        el('div', {class:'msgs prev'},
+          el('div', {class:'row2'}, el('span', {class:'avw'}, avatar({username:'Анна'}), el('i', {class:'dot'})), 'Анна · в сети'),
+          el('div', {class:'b them'}, 'Привет! Как дела?', el('span', {class:'meta'}, '12:30')),
+          el('div', {class:'b me'}, 'Отлично, спасибо!', el('span', {class:'meta'}, '12:31', el('span', {class:'tick read'}, '✓✓')))),
+        group('Цвет моих сообщений', OUTS, 'out', true),
+        group('Форма сообщений', BUBBLES, 'bubble', false),
+        group('Размер текста', FSS, 'fs', false),
+        group('Фон переписки', BGS, 'bg', false),
+        group('Цвет индикатора «в сети»', ONS, 'online', true),
+        note('Оформление сохраняется на этом устройстве')
+      ];
+    },
+    notif: function(){
+      return [
+        toggleRow('Звук сообщений', 'sound', 'Короткий сигнал, когда приходит новое сообщение', function(on){ if (on) ping(); }),
+        toggleRow('Вибрация', 'vibrate', 'Лёгкая вибрация при новом сообщении', function(on){ if (on && navigator.vibrate) navigator.vibrate(40); }),
+        note('Сигналы работают, пока приложение открыто. Уведомления на закрытом телефоне появятся позже.')
+      ];
+    },
+    privacy: function(){
+      return [
+        toggleRow('Скрыть «в сети»', 'hideOnline', 'Другие не увидят, когда ты был(а) в сети', function(on){
+          if (on){
+            if (profiles[me.id]) profiles[me.id].last_seen = null;
+            sb.from('profiles').update({last_seen:null}).eq('id', me.id).then(function(){});
+          } else beat();
+        }),
+        toggleRow('Скрыть «печатает…»', 'hideTyping', 'Собеседник не увидит, что ты набираешь сообщение'),
+        note('Эти настройки действуют на этом устройстве')
+      ];
+    },
+    data: function(){
+      return [
+        el('div', {class:'trow'}, el('div', {class:'tl'}, el('b', {}, 'Сообщений на устройстве'), el('small', {}, String(msgs.length)))),
+        el('button', {class:'btn2', onclick:function(){ clearCache(); }}, 'Очистить кэш и перезапустить'),
+        el('button', {class:'btn2', onclick:function(){
+          ['bubble','fs','out','bg','online'].forEach(function(k){ settings[k] = SET_DEF[k]; });
+          saveSettings(); applySettings(); toast('Оформление сброшено');
+        }}, 'Сбросить оформление чатов'),
+        note('Очистка кэша помогает, если приложение показывает старую версию. Сообщения и аккаунт не удаляются.')
+      ];
+    },
+    lang: function(){
+      return [
+        el('label', {}, 'Язык приложения'),
+        el('div', {class:'set-row'},
+          el('button', {class:'chip on'}, 'Русский'),
+          el('button', {class:'chip', disabled:'disabled', style:'opacity:.5'}, 'English · скоро')),
+        note('Английский язык появится позже')
+      ];
+    }
+  };
+  body.append.apply(body, [].concat.apply([], builders[tab]()));
+
+  var tabsBar = el('div', {class:'tabsbar'});
+  TABS.forEach(function(t){
+    tabsBar.append(el('button', {class:'chip' + (t[0] === tab ? ' on' : ''), onclick:function(){ showSettings(t[0]); }}, t[1]));
+  });
 
   app.replaceChildren(
     el('div', {class:'screen'},
       el('div', {class:'chat-top'},
         el('button', {class:'back', 'aria-label':'Назад', onclick:showList}, '←'),
-        el('div', {class:'ttl'}, 'Настройки чата')),
-      el('div', {class:'scroll'},
-        el('div', {class:'pf'},
-          prev,
-          group('Цвет моих сообщений', OUTS, 'out', true),
-          group('Форма сообщений', BUBBLES, 'bubble', false),
-          group('Размер текста', FSS, 'fs', false),
-          group('Фон переписки', BGS, 'bg', false),
-          group('Цвет индикатора «в сети»', ONS, 'online', true),
-          el('div', {class:'hint', style:'margin-top:16px'}, 'Настройки сохраняются на этом устройстве')))));
+        el('div', {class:'ttl'}, 'Настройки')),
+      tabsBar,
+      el('div', {class:'scroll'}, body)));
+}
+async function clearCache(){
+  try{
+    if (window.caches){ var ks = await caches.keys(); await Promise.all(ks.map(function(k){ return caches.delete(k); })); }
+    if (navigator.serviceWorker){ var rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(function(r){ return r.unregister(); })); }
+  }catch(e){}
+  location.reload();
+}
+
+/* ---------- первый запуск: сильные стороны ---------- */
+function showOnboarding(){
+  view = {name:'onboarding'};
+  var BOLT_BIG = '<svg viewBox="0 0 24 24" fill="#ffd23f"><path d="M13.5 1 4 13.5h6.2L8.5 23 20 9.5h-6.6z"/></svg>';
+  var slides = [
+    {t:'Быстро', d:'Сообщения приходят мгновенно, а «в сети» и «печатает…» видно сразу.', art:BOLT_BIG},
+    {t:'Красиво', d:'Свои цвета, фоны и нарисованные стикеры: оформи чат так, как нравится тебе.', art:ST.cool},
+    {t:'Удобно', d:'Ответы на сообщения, фото, «Избранное» и поиск людей по имени. Всё под рукой.', art:ST.heart}
+  ];
+  var i = 0;
+  var art = el('div', {class:'ob-art'}), title = el('div', {class:'ob-t'}), desc = el('div', {class:'ob-d'}), dots = el('div', {class:'ob-dots'});
+  var next = el('button', {class:'primary', onclick:go}, 'Далее');
+  var skip = el('button', {class:'ghost', style:'margin-top:10px', onclick:finish}, 'Пропустить');
+  function paint(){
+    art.innerHTML = slides[i].art;
+    title.textContent = slides[i].t;
+    desc.textContent = slides[i].d;
+    dots.replaceChildren.apply(dots, slides.map(function(s, k){ return el('i', {class: k === i ? 'on' : ''}); }));
+    next.textContent = i === slides.length - 1 ? 'Начать' : 'Далее';
+    skip.style.visibility = i === slides.length - 1 ? 'hidden' : 'visible';
+  }
+  function go(){ if (i < slides.length - 1){ i++; paint(); } else finish(); }
+  function finish(){ try{ localStorage.setItem('swiftchat.onboarded', '1'); }catch(e){} showAuth(); }
+  app.replaceChildren(el('div', {class:'screen ob'}, art, title, desc, dots, next, skip));
+  paint();
 }
 
 /* ---------- запуск ---------- */
@@ -1167,7 +1323,7 @@ async function start(user){
 sb.auth.onAuthStateChange(function(ev, session){
   setTimeout(function(){
     if (session && session.user) start(session.user);
-    else { me = null; showAuth(); }
+    else { me = null; if (seenOnboarding()) showAuth(); else showOnboarding(); }
   }, 0);
 });
 
