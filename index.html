@@ -139,7 +139,7 @@ h1{margin:0}
 .ava svg{width:100%;height:100%;display:block}
 .ava img{width:100%;height:100%;object-fit:cover;display:block}
 .avw{position:relative;display:inline-block;flex:none;line-height:0}
-.dot{position:absolute;right:-1px;bottom:-1px;width:15px;height:15px;border-radius:8px;border:2.5px solid var(--bg);background:var(--online)}
+.dot{position:absolute;right:-1px;bottom:-1px;width:15px;height:15px;border-radius:50%;border:2.5px solid var(--bg);background:var(--online)}
 .chat-top .dot{width:13px;height:13px;border-width:2px;border-color:var(--s3)}
 .bigava{display:flex;align-items:center;justify-content:center;flex:none}
 .bigava .ava{width:112px;height:112px;font-size:44px}
@@ -245,6 +245,25 @@ html[data-bubble=sharp] .mw.them .b{border-radius:6px 6px 6px 0}
 /* предпросмотр настроек */
 .prevbox{position:relative;height:180px;border-radius:18px;overflow:hidden;flex:none}
 .prevbox .in{position:relative;height:100%;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+.bigava.sm .ava{width:96px;height:96px;font-size:36px}
+.act{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 16px;border:1px solid var(--bd);border-radius:16px;background:var(--s1);font-size:16px;font-weight:600;text-align:left}
+.act .ic{width:36px;height:36px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.blkbadge{font-size:13px;font-weight:600;color:var(--bad);background:#2A1A1A;padding:4px 12px;border-radius:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px;z-index:80}
+.modal.bottom{align-items:flex-end;padding:0}
+.dlg{width:100%;max-width:420px;background:var(--s1);border:1px solid var(--bd);border-radius:22px;padding:22px 20px 20px;display:flex;flex-direction:column;gap:10px}
+.rsheet{width:100%;max-width:520px;margin:0 auto;background:var(--s1);border-radius:22px 22px 0 0;padding:20px 16px 28px;display:flex;flex-direction:column;gap:10px}
+.dt{font-size:19px;font-weight:800}
+.dx{font-size:14px;line-height:1.4;color:var(--mu)}
+.dbtns{display:flex;gap:10px;margin-top:8px}
+.dno{flex:1;height:48px;border:1px solid #2E3545;border-radius:24px;font-size:16px;font-weight:600}
+.dyes{flex:1;height:48px;border-radius:24px;background:#D93A3A;color:#fff;font-size:16px;font-weight:600}
+.rsn{display:flex;align-items:center;gap:12px;height:48px;padding:0 8px;font-size:16px;text-align:left}
+.rng{width:22px;height:22px;box-sizing:border-box;flex:none;border-radius:11px;border:2px solid #4B5563}
+.rng.on{border:6px solid var(--ac)}
+.banner{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#2A1A1A;color:#F2A0A0;font-size:13px}
+.banner span{flex:1}
+.unb{height:36px;padding:0 12px;border-radius:10px;background:#3A1414;color:#F26D6D;font-size:13px;font-weight:600}
 @media (prefers-reduced-motion:reduce){#splash{transition:none}.load-dot{animation:none}}
 </style>
 </head>
@@ -369,6 +388,7 @@ var sb = supabase.createClient(SB_URL, SB_KEY);
 
 var app = document.getElementById('app');
 var me = null, msgs = [], profiles = {}, view = {name:'auth'}, channel = null;
+var blockedSet = new Set(), cleared = {};
 
 var BOLT = '<svg viewBox="0 0 24 24"><path d="M13.5 1 4 13.5h6.2L8.5 23 20 9.5h-6.6z"/></svg>';
 var SENDSVG = '<svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12 2-12 2z"/></svg>';
@@ -624,6 +644,7 @@ function ruError(m){
 }
 function peerOf(m){ return m.sender_id === me.id ? m.recipient_id : m.sender_id; }
 function addMsg(m){
+  if (isCleared(m)) return;
   var i = msgs.findIndex(function(x){ return x.id === m.id; });
   if (i >= 0) msgs[i] = m; else msgs.push(m);
 }
@@ -641,7 +662,7 @@ async function loadMessages(){
     .or('sender_id.eq.'+me.id+',recipient_id.eq.'+me.id)
     .order('created_at', {ascending:false}).limit(1000);
   if (r.error){ toast('Не удалось загрузить сообщения'); return; }
-  msgs = (r.data || []).reverse();
+  msgs = (r.data || []).reverse().filter(function(m){ return !isCleared(m); });
   await ensureProfiles(msgs.map(peerOf));
 }
 async function markRead(peer){
@@ -699,6 +720,7 @@ async function poll(){
   if (r.error || !r.data) return;
   var changed = false, incoming = false;
   r.data.forEach(function(m){
+    if (isCleared(m)) return;
     var old = msgs.find(function(x){ return x.id === m.id; });
     if (!old && m.recipient_id === me.id && m.sender_id !== me.id) incoming = true;
     if (!old || old.read_at !== m.read_at || old.deleted_at !== m.deleted_at){ addMsg(m); changed = true; }
@@ -722,6 +744,7 @@ function subscribe(){
       var m = payload.new;
       if (!m || !m.id) return;
       if (m.sender_id !== me.id && m.recipient_id !== me.id) return;
+      if (isCleared(m)) return;
       var isNew = !msgs.some(function(x){ return x.id === m.id; });
       addMsg(m);
       if (isNew && payload.eventType === 'INSERT' && m.recipient_id === me.id && m.sender_id !== me.id) ping();
@@ -1103,15 +1126,19 @@ function openChat(peerId){
     if (view.setActivity) view.setActivity('idle');
   }
 
+  var blockedNow = blockedSet.has(peerId);
+  var banner = el('div', {class:'banner'}, el('span', {}, 'Вы заблокировали этого пользователя'),
+    el('button', {class:'unb', onclick:async function(){ if (await unblockUser(peerId)) openChat(peerId); }}, 'Разблокировать'));
+
   app.replaceChildren(
     el('div', {class:'screen'},
       el('div', {class:'chat-top'},
         backBtn(showList, true),
         el('button', {class:'who', onclick:function(){ if (!fav) showContact(peerId); }}, avaHolder, el('div', {class:'wt'}, nameEl, stEl))),
       cwrap,
-      rbar,
-      stp,
-      el('div', {class:'composer'}, clipBtn, stBtn, input, sendBtn)));
+      blockedNow ? banner : rbar,
+      blockedNow ? null : stp,
+      blockedNow ? null : el('div', {class:'composer'}, clipBtn, stBtn, input, sendBtn)));
   view.render();
   markRead(peerId).then(function(){ if (view.name === 'chat') view.render(); });
 }
@@ -1205,25 +1232,132 @@ function showProfile(){
   drawAva();
 }
 
+/* ---------- блокировка, жалоба, очистка чата ---------- */
+function isCleared(m){
+  var c = cleared[peerOf(m)];
+  return !!c && new Date(m.created_at) <= new Date(c);
+}
+async function loadClears(){
+  cleared = {};
+  var r = await sb.from('chat_clears').select('peer_id,cleared_at').eq('user_id', me.id);
+  if (r.data) r.data.forEach(function(x){ cleared[x.peer_id] = x.cleared_at; });
+}
+async function loadBlocks(){
+  blockedSet = new Set();
+  var r = await sb.from('blocks').select('blocked_id').eq('blocker_id', me.id);
+  if (r.data) r.data.forEach(function(x){ blockedSet.add(x.blocked_id); });
+}
+async function blockUser(peerId){
+  var r = await sb.from('blocks').insert({blocker_id:me.id, blocked_id:peerId});
+  if (r.error && r.error.code !== '23505'){ toast('Не удалось заблокировать'); return false; }
+  blockedSet.add(peerId); return true;
+}
+async function unblockUser(peerId){
+  var r = await sb.from('blocks').delete().eq('blocker_id', me.id).eq('blocked_id', peerId);
+  if (r.error){ toast('Не удалось разблокировать'); return false; }
+  blockedSet.delete(peerId); return true;
+}
+async function clearChat(peerId){
+  var r = await sb.rpc('clear_chat', {p_peer: peerId});
+  if (r.error){ toast('Не удалось удалить чат'); return false; }
+  cleared[peerId] = r.data || new Date().toISOString();
+  msgs = msgs.filter(function(m){ return peerOf(m) !== peerId; });
+  return true;
+}
+function confirmDialog(title, text, onYes){
+  var m;
+  var dlg = el('div', {class:'dlg', role:'dialog', 'aria-modal':'true'},
+    el('div', {class:'dt'}, title), el('div', {class:'dx'}, text),
+    el('div', {class:'dbtns'},
+      el('button', {class:'dno', onclick:function(){ m.remove(); }}, 'Нет'),
+      el('button', {class:'dyes', onclick:function(){ m.remove(); onYes(); }}, 'Да')));
+  m = el('div', {class:'modal', onclick:function(e){ if (e.target === m) m.remove(); }}, dlg);
+  document.body.append(m);
+}
+function reportFlow(peerId){
+  var REASONS = ['Спам', 'Мошенничество', 'Насилие', 'Материалы для взрослых', 'Оскорбления и травля', 'Другое'];
+  var reason = '';
+  var name = dname(profiles[peerId]);
+  var box = el('div', {class:'rsheet', role:'dialog', 'aria-modal':'true'});
+  var m = el('div', {class:'modal bottom', onclick:function(e){ if (e.target === m) m.remove(); }}, box);
+  document.body.append(m);
+  function stepReason(){
+    var next = el('button', {class:'pbtn', onclick:function(){ if (reason) stepConfirm(); }}, 'Продолжить');
+    next.disabled = !reason;
+    var kids = [el('div', {class:'dt'}, 'Причина жалобы'), el('div', {class:'dx'}, 'Выберите, что не так с «' + name + '».')];
+    REASONS.forEach(function(r){
+      kids.push(el('button', {class:'rsn', onclick:function(){ reason = r; stepReason(); }},
+        el('span', {class:'rng' + (reason === r ? ' on' : '')}), r));
+    });
+    kids.push(next);
+    box.replaceChildren.apply(box, kids);
+  }
+  function stepConfirm(){
+    box.replaceChildren(
+      el('div', {class:'dt'}, 'Отправить жалобу?'),
+      el('div', {class:'dx'}, 'Жалоба на «' + name + '». Причина: ' + reason + '.'),
+      el('div', {class:'dbtns'},
+        el('button', {class:'dno', onclick:stepReason}, 'Нет'),
+        el('button', {class:'dyes', onclick:send}, 'Да')));
+  }
+  async function send(){
+    var r = await sb.from('reports').insert({reporter_id:me.id, target_id:peerId, reason:reason});
+    if (r.error){ toast('Не удалось отправить жалобу'); return; }
+    box.replaceChildren(
+      el('div', {class:'dt'}, 'Жалоба отправлена'),
+      el('div', {class:'dx'}, 'Спасибо! Мы проверим её и примем меры.'),
+      el('button', {class:'pbtn', onclick:function(){ m.remove(); }}, 'Закрыть'));
+  }
+  stepReason();
+}
+function actBtn(grad, path, label, color, fn){
+  var b = el('button', {class:'act', onclick:fn});
+  var ic = el('span', {class:'ic'});
+  ic.style.background = grad;
+  ic.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+  b.append(ic, el('span', {style: color ? 'color:' + color : ''}, label));
+  return b;
+}
+
 /* ---------- профиль собеседника ---------- */
 function showContact(peerId){
   view = {name:'contact', peer:peerId};
   var p = profiles[peerId] || {id:peerId, username:'…'};
-  var big = el('div', {class:'bigava'}, avw(p));
+  var blocked = blockedSet.has(peerId);
+  var big = el('div', {class:'bigava sm'}, avw(p));
   big.style.pointerEvents = 'none';
+  var acts = [];
+  if (!blocked){
+    acts.push(actBtn('linear-gradient(135deg,#F59E0B,#EF4444)', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM5.6 5.6l12.8 12.8', 'Заблокировать', null, function(){
+      confirmDialog('Заблокировать «' + dname(p) + '»?', 'Контакт больше не сможет вам писать, а вы не будете получать его сообщения.', async function(){
+        if (await blockUser(peerId)) showContact(peerId);
+      });
+    }));
+  } else {
+    acts.push(actBtn('linear-gradient(135deg,#22C55E,#0EA5A4)', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12l3 3 5-6', 'Разблокировать', null, async function(){
+      if (await unblockUser(peerId)) showContact(peerId);
+    }));
+  }
+  acts.push(actBtn('linear-gradient(135deg,#7C5CFF,#2F7BFF)', 'M5 21V4M5 4h12l-2 4 2 4H5', 'Пожаловаться', null, function(){ reportFlow(peerId); }));
+  acts.push(actBtn('linear-gradient(135deg,#EF4444,#B91C1C)', 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', 'Удалить чат', '#F26D6D', function(){
+    confirmDialog('Удалить чат?', 'Вся история переписки будет очищена. Это действие нельзя отменить.', async function(){
+      if (await clearChat(peerId)){ toast('Чат удалён'); showList(); }
+    });
+  }));
   app.replaceChildren(
     el('div', {class:'screen'},
       el('div', {class:'page'},
-        el('div', {class:'hd'}, backBtn(function(){ openChat(peerId); }), el('h1', {}, 'Профиль')),
+        el('div', {class:'hd'}, backBtn(function(){ openChat(peerId); }), el('h1', {style:'font-size:24px'}, 'Профиль')),
         el('div', {style:'display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center'},
           big,
           el('div', {style:'font-size:22px;font-weight:800;margin-top:6px'}, dname(p)),
           el('div', {style:'font-size:14px;color:var(--mu)'}, '@' + (p.username || '')),
           seenText(p) ? el('div', {style:'font-size:14px;color:' + (isOnline(p) ? 'var(--online)' : 'var(--mu)')}, seenText(p)) : null,
-          p.status ? el('div', {class:'chip on', style:'height:30px;display:flex;align-items:center;margin-top:4px'}, p.status) : null),
-        el('div', {class:'card2'},
-          el('div', {class:'lbl'}, 'О себе'),
-          el('div', {style:'white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4'}, p.bio || 'Пока ничего о себе не рассказал(а)')))));
+          p.status ? el('div', {class:'chip on', style:'height:30px;display:flex;align-items:center;margin-top:4px'}, p.status) : null,
+          blocked ? el('div', {class:'blkbadge'}, 'Заблокирован') : null),
+        p.bio ? el('div', {class:'card2'}, el('div', {class:'lbl'}, 'О себе'),
+          el('div', {style:'white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4'}, p.bio)) : null,
+        acts)));
 }
 
 /* ---------- настройки ---------- */
@@ -1375,9 +1509,11 @@ function showOnboarding(){
 
 async function start(user){
   if (me && me.id === user.id) return;
-  me = user; msgs = []; profiles = {};
+  me = user; msgs = []; profiles = {}; blockedSet = new Set(); cleared = {};
   app.replaceChildren(el('div', {class:'screen auth'}, el('div', {class:'brand'}, logo(40))));
+  await loadClears();
   await loadMessages();
+  await loadBlocks();
   await ensureProfiles([me.id]);
   subscribe();
   startPresence();
@@ -1427,4 +1563,4 @@ setTimeout(function(){
 })();
 </script>
 </body>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  </html>
+  </html>
