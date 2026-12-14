@@ -233,6 +233,17 @@ html[data-bubble=sharp] .mw.them .b{border-radius:6px 6px 6px 0}
 .icgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .icb{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0 14px;border-radius:18px;background:var(--s1);font-size:15px;font-weight:600;border:2px solid transparent}
 .icb.on{border-color:var(--cy)}
+html[data-theme=light]{filter:invert(1) hue-rotate(180deg)}
+html[data-theme=light] img,
+html[data-theme=light] svg:has(> use),
+html[data-theme=light] [style*="url(data"]{filter:invert(1) hue-rotate(180deg)}
+.invcard{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:1px solid var(--bd);border-radius:16px;background:var(--s1);text-align:left}
+.invcard .itx{flex:1;min-width:0}
+.invcard .it{display:block;font-size:16px;font-weight:600}
+.invcard .il{display:block;font-size:12px;color:#A594FF;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cpb{font-size:13px;font-weight:600;color:#A594FF;background:#2A2257;padding:6px 12px;border-radius:12px;flex:none}
+.stepn{display:flex;gap:12px;align-items:flex-start;line-height:1.4;font-size:15px}
+.stepn b{flex:none;width:26px;height:26px;border-radius:13px;background:var(--ac);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}
 @media (prefers-reduced-motion:reduce){#splash{transition:none}.load-dot{animation:none}}
 </style>
 </head>
@@ -364,7 +375,7 @@ var SENDSVG = '<svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l
 
 /* ---------- настройки чата (хранятся на этом устройстве) ---------- */
 var SET_KEY = 'swiftchat.settings';
-var SET_DEF = {icon:'A', bubble:'round', bg:'p1', online:0, sound:true, vibrate:true, hideOnline:false, hideTyping:false};
+var SET_DEF = {light:false, icon:'A', bubble:'round', bg:'p1', online:0, sound:true, vibrate:true, hideOnline:false, hideTyping:false};
 var BUBBLES = [['round','Классика'], ['gradient','Градиент'], ['outline','Контур'], ['sharp','Острый']];
 var BG = [
   {id:'p1', label:'Каракули', base:'#0B0D12'},
@@ -394,6 +405,9 @@ function applySettings(){
   var r = document.documentElement;
   r.style.setProperty('--online', DOTS[settings.online][1]);
   r.setAttribute('data-bubble', String(settings.bubble));
+  r.setAttribute('data-theme', settings.light ? 'light' : 'dark');
+  var tc = document.querySelector('meta[name=theme-color]');
+  if (tc) tc.setAttribute('content', settings.light ? '#F4F2ED' : '#0B0D12');
 }
 applySettings();
 var actx = null;
@@ -884,7 +898,9 @@ function showList(){
       return row(p, sub, fmt(m.created_at), unread, function(){ openChat(peer); });
     });
     var all = [favRow].concat(rows);
-    if (!rows.length) all.push(el('div', {class:'empty'}, 'Переписок пока нет. Найди друга по имени в поле выше и напиши ему первым.'));
+    if (!rows.length) all.push(el('div', {class:'empty'},
+      el('div', {}, 'Переписок пока нет. Найди друга по имени в поле выше или позови его в Swiftchat.'),
+      el('button', {class:'upl', style:'margin-top:16px', onclick:function(){ showInvite(); }}, 'Пригласить друга')));
     convos.replaceChildren.apply(convos, all);
   }
   async function doSearch(){
@@ -1067,7 +1083,7 @@ function openChat(peerId){
       var armed = false;
       d.addEventListener('click', function(){
         if (!armed){ armed = true; d.textContent = 'Нажми ещё раз, чтобы удалить'; return; }
-        scrim.remove(); delMsg(m);
+                scrim.remove(); delMsg(m);
       });
       sheet.append(d);
     }
@@ -1394,6 +1410,50 @@ function showContact(peerId){
         acts)));
 }
 
+/* ---------- приглашение друга ---------- */
+function inviteUrl(){ return location.origin + location.pathname.replace(/[^\/]*$/, ''); }
+function copyToClipboard(t, done){
+  function fallback(){
+    var ta = el('textarea', {}); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.append(ta); ta.select();
+    var ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){}
+    ta.remove();
+    done(ok);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ done(true); }, fallback);
+  else fallback();
+}
+function showInvite(){
+  view = {name:'invite'};
+  var url = inviteUrl();
+  var text = 'Привет! Заходи в Swiftchat, это мой мессенджер. Регистрация по номеру телефона, код из SMS не нужен.';
+  var badge = el('span', {class:'cpb'}, 'Копировать');
+  var card = el('button', {class:'invcard', onclick:function(){
+    copyToClipboard(url, function(ok){
+      badge.textContent = ok ? 'Скопировано' : 'Не удалось';
+      setTimeout(function(){ badge.textContent = 'Копировать'; }, 2000);
+    });
+  }}, el('span', {class:'itx'}, el('span', {class:'it'}, 'Ссылка-приглашение'), el('span', {class:'il'}, url.replace(/^https?:\/\//, ''))), badge);
+  var shareBtn = el('button', {class:'pbtn', onclick:function(){
+    if (navigator.share) navigator.share({title:'Swiftchat', text:text, url:url}).catch(function(){});
+    else copyToClipboard(text + ' ' + url, function(ok){ toast(ok ? 'Приглашение скопировано' : 'Не удалось скопировать'); });
+  }}, 'Поделиться');
+  function step(n, t){ return el('div', {class:'stepn'}, el('b', {}, String(n)), el('span', {}, t)); }
+  app.replaceChildren(
+    el('div', {class:'screen'},
+      el('div', {class:'page'},
+        el('div', {class:'hd'}, backBtn(showSettings), el('h1', {}, 'Пригласить друга')),
+        el('div', {class:'hint', style:'font-size:14px'}, 'Отправьте ссылку другу. Он откроет её, зарегистрируется и появится в поиске.'),
+        card, shareBtn,
+        el('div', {class:'card2'},
+          el('div', {class:'lbl'}, 'Что делать другу'),
+          step(1, 'Открыть ссылку в Chrome (на iPhone в Safari).'),
+          step(2, 'Зарегистрироваться: имя, имя пользователя, номер телефона и пароль. Код из SMS не нужен.'),
+          step(3, 'Установить приложение: на Android меню ⋮ → «Установить приложение», на iPhone «Поделиться» → «На экран Домой».'),
+          el('div', {class:'hint'}, 'Пароль лучше запомнить: сброса пароля пока нет.')))));
+}
+
 /* ---------- настройки ---------- */
 function gearBtn(){
   var b = el('button', {class:'rbtn', 'aria-label':'Настройки', onclick:function(){ showSettings(); }});
@@ -1405,9 +1465,437 @@ function showSettings(){
   var p = profiles[me.id] || {id:me.id, username:(me.user_metadata && me.user_metadata.username) || ''};
   var MENU = [['chats','Чаты'], ['notif','Уведомления'], ['privacy','Конфиденциальность'], ['data','Данные и память'], ['lang','Язык']];
   var menu = el('div', {style:'display:flex;flex-direction:column;gap:8px'});
+  menu.append(el('button', {class:'mbtn', onclick:function(){ showInvite(); }}, el('span', {}, 'Пригласить друга'), chev()));
   MENU.forEach(function(m){
     menu.append(el('button', {class:'mbtn', onclick:function(){ showSettingsSub(m[0]); }}, el('span', {}, m[1]), chev()));
   });
+  menu.append(el('button', {class:'mbtn', onclick:function(){ settings.light = !settings.light; saveSettings(); applySettings(); showSettings(); }},
+    el('span', {}, 'Тема: ' + (settings.light ? 'светлая' : 'тёмная')), chev()));
+  app.replaceChildren(
+    el('div', {class:'screen'},
+      el('div', {class:'page'},
+        el('div', {class:'hd big'}, backBtn(showList), el('h1', {}, 'Настройки')),
+        el('button', {class:'pcard', onclick:showProfile},
+          avatar(p), el('span', {class:'ptx'}, el('span', {class:'pt'}, 'Мой профиль'), el('span', {class:'ps'}, '@' + (p.username || ''))), chev()),
+        menu)));
+}
+function showSettingsSub(key, sub){
+  view = {name:'settings'};
+  var TITLES = {chats:'Чаты', notif:'Уведомления', privacy:'Конфиденциальность', data:'Данные и память', lang:'Язык'};
+  var body = [];
+  function chatTabs(){
+    var w = el('div', {style:'display:flex;gap:8px'});
+    [['look','Оформление'], ['icon','Иконка приложения']].forEach(function(t){
+      w.append(el('button', {class:'tabp' + ((sub || 'look') === t[0] ? ' on' : ''), onclick:function(){ showSettingsSub('chats', t[0]); }}, t[1]));
+    });
+    return w;
+  }
+  if (key === 'chats' && sub === 'icon'){
+    var igrid = el('div', {class:'icgrid'});
+    ['A','B','C','D'].forEach(function(id){
+      var b = el('button', {class:'icb' + (settings.icon === id ? ' on' : ''), onclick:function(){
+        settings.icon = id; saveSettings(); buildIcons(); showSettingsSub('chats', 'icon');
+      }});
+      b.innerHTML = '<svg width="112" height="112" viewBox="0 0 400 400" aria-hidden="true"><use href="#i' + id + '" width="400" height="400"/></svg>';
+      b.append('Вариант ' + id);
+      igrid.append(b);
+    });
+    body = [chatTabs(),
+      el('div', {class:'hint', style:'font-size:14px'}, 'Выберите иконку приложения'),
+      igrid,
+      el('div', {class:'hint'}, 'Иконка меняется внутри приложения сразу. На рабочем столе новая иконка появится, когда вы заново установите приложение.')];
+  } else if (key === 'chats'){
+    var prev = bgBox(settings.bg, 'prevbox');
+    prev.append(el('div', {class:'in'},
+      el('div', {class:'mw them'}, el('div', {class:'b'}, 'Привет! Как дела?'), el('div', {class:'mrow'}, '12:30')),
+      el('div', {class:'mw me'}, el('div', scrim.remove(); delMsg(m);
+      });
+      sheet.append(d);
+    }
+    sheet.append(el('button', {onclick:function(){ scrim.remove(); }}, 'Закрыть'));
+    scrim.append(sheet);
+    document.body.append(scrim);
+  }
+  function pressable(node, m){
+    var t = null, sx = 0, sy = 0;
+    function clear(){ if (t){ clearTimeout(t); t = null; } }
+    node.addEventListener('touchstart', function(e){
+      var tt = e.touches[0]; sx = tt.clientX; sy = tt.clientY; clear();
+      t = setTimeout(function(){ t = null; if (navigator.vibrate) navigator.vibrate(15); openMenu(m); }, 420);
+    }, {passive:true});
+    node.addEventListener('touchmove', function(e){
+      var tt = e.touches[0];
+      if (Math.abs(tt.clientX - sx) > 10 || Math.abs(tt.clientY - sy) > 10) clear();
+    }, {passive:true});
+    node.addEventListener('touchend', clear);
+    node.addEventListener('touchcancel', clear);
+    node.addEventListener('contextmenu', function(e){ e.preventDefault(); clear(); openMenu(m); });
+  }
+
+  /* ---- стикеры ---- */
+  var stp = el('div', {class:'stp'});
+  var stOpen = false, stTimer = null;
+  ST_KEYS.forEach(function(k){
+    var b = el('button', {'aria-label':'Стикер', onclick:function(){ sendSticker(k); }});
+    b.innerHTML = ST[k];
+    stp.append(b);
+  });
+  var stBtn = el('button', {class:'cbtn', 'aria-label':'Стикеры', onclick:function(){ toggleStickers(); },
+    onpointerdown:function(e){ e.preventDefault(); }});
+  stBtn.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/><path d="M8.5 14.5q3.5 3.5 7 0"/></svg>';
+  function closeStickers(){
+    if (!stOpen) return;
+    stOpen = false; stp.style.display = 'none'; stBtn.classList.remove('on');
+    if (stTimer){ clearInterval(stTimer); stTimer = null; }
+    if (view.tk === tk && view.setActivity) view.setActivity('idle');
+  }
+  function toggleStickers(){
+    if (stOpen){ closeStickers(); input.focus(); return; }
+    stOpen = true; stp.style.display = 'grid'; stBtn.classList.add('on');
+    input.blur();
+    if (view.setActivity) view.setActivity('sticker');
+    stTimer = setInterval(function(){
+      if (view.tk !== tk){ clearInterval(stTimer); stTimer = null; return; }
+      view.setActivity('sticker');
+    }, 3000);
+  }
+  async function sendSticker(k){
+    var r = await sb.from('messages').insert({sender_id:me.id, recipient_id:peerId, body:'::st:' + k + '::', reply_to: replyTo ? replyTo.id : null}).select().single();
+    if (r.error){ toast('Стикер не отправлен'); return; }
+    addMsg(r.data);
+    setReply(null);
+    closeStickers();
+    first = true;
+    view.render();
+  }
+  input.addEventListener('focus', function(){ closeStickers(); });
+
+  /* ---- фото ---- */
+  var uploading = false;
+  var clipBtn = el('button', {class:'cbtn', 'aria-label':'Прикрепить фото', onclick:function(){
+    if (uploading) return;
+    pickImage(async function(file){
+      uploading = true; toast('Отправляю фото…');
+      try{
+        var r = await shrink(file, 1280, 0.82, false);
+        var path = await uploadImage(r, '', 'chat');
+        var ins = await sb.from('messages').insert({sender_id:me.id, recipient_id:peerId, body:'::pimg:' + path + '::', reply_to: replyTo ? replyTo.id : null}).select().single();
+        if (ins.error) throw ins.error;
+        addMsg(ins.data); setReply(null); first = true; view.render();
+      }catch(e){ toast('Фото не отправлено'); }
+      uploading = false;
+    });
+  }, onpointerdown:function(e){ e.preventDefault(); }});
+  clipBtn.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5l-7.6 7.6a5 5 0 01-7.1-7.1l8-8a3.4 3.4 0 014.8 4.8l-8 8a1.8 1.8 0 01-2.5-2.5l7.3-7.3"/></svg>';
+
+  async function doSend(){
+    var body = input.value.trim();
+    if (!body) return;
+    input.value = ''; autosize();
+    var r = await sb.from('messages').insert({sender_id:me.id, recipient_id:peerId, body:body, reply_to: replyTo ? replyTo.id : null}).select().single();
+    if (r.error){ input.value = body; autosize(); toast('Сообщение не отправлено'); return; }
+    addMsg(r.data);
+    setReply(null);
+    first = true;
+    view.render();
+    if (view.setActivity) view.setActivity('idle');
+  }
+
+  var blockedNow = blockedSet.has(peerId);
+  var banner = el('div', {class:'banner'}, el('span', {}, 'Вы заблокировали этого пользователя'),
+    el('button', {class:'unb', onclick:async function(){ if (await unblockUser(peerId)) openChat(peerId); }}, 'Разблокировать'));
+
+  app.replaceChildren(
+    el('div', {class:'screen'},
+      el('div', {class:'chat-top'},
+        backBtn(showList, true),
+        el('button', {class:'who', onclick:function(){ if (!fav) showContact(peerId); }}, avaHolder, el('div', {class:'wt'}, nameEl, stEl))),
+      cwrap,
+      blockedNow ? banner : rbar,
+      blockedNow ? null : stp,
+      blockedNow ? null : el('div', {class:'composer'}, clipBtn, stBtn, input, sendBtn)));
+  view.render();
+  markRead(peerId).then(function(){ if (view.name === 'chat') view.render(); });
+}
+
+
+/* ---------- мой профиль ---------- */
+var STATUS_PRESETS = ['На работе','Занят','Не беспокоить','На встрече','В кинотеатре','Отошёл','Учусь'];
+function showProfile(){
+  view = {name:'profile'};
+  var p = profiles[me.id] || {id:me.id, username:(me.user_metadata && me.user_metadata.username) || ''};
+  var cur = {avatar: p.avatar || null};
+  var dn = el('input', {class:'fld', type:'text', maxlength:'30', value:p.display_name || p.username || '', autocomplete:'off'});
+  var name = el('input', {class:'fld', type:'text', maxlength:'20', value:p.username || '', autocapitalize:'none', autocomplete:'off', style:'flex:1;min-width:0'});
+  var bio = el('textarea', {class:'fld', rows:'3', maxlength:'100', placeholder:'Расскажите о себе'});
+  bio.value = p.bio || '';
+  var cnt = el('span', {class:'cnt'}, bio.value.length + '/100');
+  bio.addEventListener('input', function(){ cnt.textContent = bio.value.length + '/100'; });
+  var status = el('input', {class:'fld', type:'text', maxlength:'30', placeholder:'Свой статус', value:p.status || ''});
+  var msgEl = el('div', {class:'msg'});
+  var big = el('div', {class:'bigava'});
+  var grid = el('div', {class:'presets'});
+
+  function drawAva(){
+    big.replaceChildren(avatar({username:name.value || p.username, display_name:dn.value, avatar:cur.avatar}));
+    Array.prototype.forEach.call(grid.children, function(b){ b.classList.toggle('on', (b.dataset.k || '') === (cur.avatar || '')); });
+  }
+  function tile(key, label, node){
+    var b = el('button', {class:'pr', 'data-k':key || '', onclick:function(){ cur.avatar = key; drawAva(); }},
+      el('span', {class:'ring'}, node), el('span', {}, label));
+    grid.append(b);
+  }
+  tile(null, 'Буква', avatar({username:p.username || '?', display_name:p.display_name}));
+  AV_KEYS.forEach(function(k){ tile(k, AV_LABELS[k], avatar({username:'?', avatar:k})); });
+  name.addEventListener('input', function(){ if (!cur.avatar) drawAva(); });
+  dn.addEventListener('input', function(){ if (!cur.avatar) drawAva(); });
+
+  var upl = el('button', {class:'upl', onclick:function(){
+    pickImage(async function(file){
+      toast('Загружаю фото…');
+      try{
+        var r = await shrink(file, 320, 0.85, true);
+        var path = await uploadImage(r, 'av-');
+        cur.avatar = 'img:' + path;
+        drawAva();
+        toast('Фото выбрано. Нажмите «Сохранить»');
+      }catch(e){ toast('Не удалось загрузить фото'); }
+    });
+  }}, 'Загрузить своё фото');
+
+  var chips = el('div', {class:'chips'});
+  STATUS_PRESETS.forEach(function(t){
+    chips.append(el('button', {class:'chip', onclick:function(){ status.value = (status.value === t) ? '' : t; }}, t));
+  });
+
+  var saveBtn = el('button', {class:'pbtn', onclick:save}, 'Сохранить');
+  async function save(){
+    msgEl.className = 'msg'; msgEl.textContent = '';
+    var u = name.value.trim(), dv = dn.value.trim();
+    if (!dv){ msgEl.textContent = 'Введите имя'; return; }
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(u)){ msgEl.textContent = 'Имя пользователя: 3–20 символов, латиница, цифры и _'; return; }
+    saveBtn.disabled = true;
+    var r = await sb.from('profiles').update({
+      username:u, display_name:dv, avatar:cur.avatar, bio:bio.value.trim().slice(0,100), status:status.value.trim().slice(0,30) || null
+    }).eq('id', me.id).select(PF).single();
+    saveBtn.disabled = false;
+    if (r.error){
+      msgEl.textContent = r.error.code === '23505' ? 'Это имя пользователя уже занято' : 'Не удалось сохранить. Проверьте соединение.';
+      return;
+    }
+    profiles[me.id] = r.data;
+    toast('Сохранено');
+    showSettings();
+  }
+
+  app.replaceChildren(
+    el('div', {class:'screen'},
+      el('div', {class:'page'},
+        el('div', {class:'hd'}, backBtn(showSettings), el('h1', {}, 'Мой профиль')),
+        el('div', {style:'display:flex;flex-direction:column;align-items:center;gap:14px'}, big, upl),
+        el('div', {class:'hint', style:'font-size:14px'}, 'Или выберите из набора'),
+        grid,
+        el('div', {class:'card2'},
+          el('div', {}, el('div', {class:'lbl', style:'margin-bottom:6px'}, 'Имя'), dn),
+          el('div', {}, el('div', {class:'lbl', style:'margin-bottom:6px'}, 'Имя пользователя'),
+            el('div', {style:'display:flex;align-items:center;gap:8px'}, el('span', {class:'at'}, '@'), name)),
+          el('div', {}, el('div', {class:'row2h', style:'margin-bottom:6px'}, el('span', {class:'lbl'}, 'О себе'), cnt), bio),
+          el('div', {style:'display:flex;flex-direction:column;gap:12px'},
+            el('div', {class:'lbl'}, 'Статус (виден под вашим именем)'), chips, status)),
+        saveBtn, msgEl,
+        el('button', {class:'mbtn', style:'color:var(--bad)', onclick:logout}, el('span', {}, 'Выйти из аккаунта')))));
+  drawAva();
+}
+
+/* ---------- блокировка, жалоба, очистка чата ---------- */
+function isCleared(m){
+  var c = cleared[peerOf(m)];
+  return !!c && new Date(m.created_at) <= new Date(c);
+}
+async function loadClears(){
+  cleared = {};
+  var r = await sb.from('chat_clears').select('peer_id,cleared_at').eq('user_id', me.id);
+  if (r.data) r.data.forEach(function(x){ cleared[x.peer_id] = x.cleared_at; });
+}
+async function loadBlocks(){
+  blockedSet = new Set();
+  var r = await sb.from('blocks').select('blocked_id').eq('blocker_id', me.id);
+  if (r.data) r.data.forEach(function(x){ blockedSet.add(x.blocked_id); });
+}
+async function blockUser(peerId){
+  var r = await sb.from('blocks').insert({blocker_id:me.id, blocked_id:peerId});
+  if (r.error && r.error.code !== '23505'){ toast('Не удалось заблокировать'); return false; }
+  blockedSet.add(peerId); return true;
+}
+async function unblockUser(peerId){
+  var r = await sb.from('blocks').delete().eq('blocker_id', me.id).eq('blocked_id', peerId);
+  if (r.error){ toast('Не удалось разблокировать'); return false; }
+  blockedSet.delete(peerId); return true;
+}
+async function clearChat(peerId){
+  var r = await sb.rpc('clear_chat', {p_peer: peerId});
+  if (r.error){ toast('Не удалось удалить чат'); return false; }
+  cleared[peerId] = r.data || new Date().toISOString();
+  msgs = msgs.filter(function(m){ return peerOf(m) !== peerId; });
+  return true;
+}
+function confirmDialog(title, text, onYes){
+  var m;
+  var dlg = el('div', {class:'dlg', role:'dialog', 'aria-modal':'true'},
+    el('div', {class:'dt'}, title), el('div', {class:'dx'}, text),
+    el('div', {class:'dbtns'},
+      el('button', {class:'dno', onclick:function(){ m.remove(); }}, 'Нет'),
+      el('button', {class:'dyes', onclick:function(){ m.remove(); onYes(); }}, 'Да')));
+  m = el('div', {class:'modal', onclick:function(e){ if (e.target === m) m.remove(); }}, dlg);
+  document.body.append(m);
+}
+function reportFlow(peerId){
+  var REASONS = ['Спам', 'Мошенничество', 'Насилие', 'Материалы для взрослых', 'Оскорбления и травля', 'Другое'];
+  var reason = '';
+  var name = dname(profiles[peerId]);
+  var box = el('div', {class:'rsheet', role:'dialog', 'aria-modal':'true'});
+  var m = el('div', {class:'modal bottom', onclick:function(e){ if (e.target === m) m.remove(); }}, box);
+  document.body.append(m);
+  function stepReason(){
+    var next = el('button', {class:'pbtn', onclick:function(){ if (reason) stepConfirm(); }}, 'Продолжить');
+    next.disabled = !reason;
+    var kids = [el('div', {class:'dt'}, 'Причина жалобы'), el('div', {class:'dx'}, 'Выберите, что не так с «' + name + '».')];
+    REASONS.forEach(function(r){
+      kids.push(el('button', {class:'rsn', onclick:function(){ reason = r; stepReason(); }},
+        el('span', {class:'rng' + (reason === r ? ' on' : '')}), r));
+    });
+    kids.push(next);
+    box.replaceChildren.apply(box, kids);
+  }
+  function stepConfirm(){
+    box.replaceChildren(
+      el('div', {class:'dt'}, 'Отправить жалобу?'),
+      el('div', {class:'dx'}, 'Жалоба на «' + name + '». Причина: ' + reason + '.'),
+      el('div', {class:'dbtns'},
+        el('button', {class:'dno', onclick:stepReason}, 'Нет'),
+        el('button', {class:'dyes', onclick:send}, 'Да')));
+  }
+  async function send(){
+    var r = await sb.from('reports').insert({reporter_id:me.id, target_id:peerId, reason:reason});
+    if (r.error){ toast('Не удалось отправить жалобу'); return; }
+    box.replaceChildren(
+      el('div', {class:'dt'}, 'Жалоба отправлена'),
+      el('div', {class:'dx'}, 'Спасибо! Мы проверим её и примем меры.'),
+      el('button', {class:'pbtn', onclick:function(){ m.remove(); }}, 'Закрыть'));
+  }
+  stepReason();
+}
+function actBtn(grad, path, label, color, fn){
+  var b = el('button', {class:'act', onclick:fn});
+  var ic = el('span', {class:'ic'});
+  ic.style.background = grad;
+  ic.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+  b.append(ic, el('span', {style: color ? 'color:' + color : ''}, label));
+  return b;
+}
+
+/* ---------- профиль собеседника ---------- */
+function showContact(peerId){
+  view = {name:'contact', peer:peerId};
+  var p = profiles[peerId] || {id:peerId, username:'…'};
+  var blocked = blockedSet.has(peerId);
+  var big = el('div', {class:'bigava sm'}, avw(p));
+  big.style.pointerEvents = 'none';
+  var acts = [];
+  if (!blocked){
+    acts.push(actBtn('linear-gradient(135deg,#F59E0B,#EF4444)', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM5.6 5.6l12.8 12.8', 'Заблокировать', null, function(){
+      confirmDialog('Заблокировать «' + dname(p) + '»?', 'Контакт больше не сможет вам писать, а вы не будете получать его сообщения.', async function(){
+        if (await blockUser(peerId)) showContact(peerId);
+      });
+    }));
+  } else {
+    acts.push(actBtn('linear-gradient(135deg,#22C55E,#0EA5A4)', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12l3 3 5-6', 'Разблокировать', null, async function(){
+      if (await unblockUser(peerId)) showContact(peerId);
+    }));
+  }
+  acts.push(actBtn('linear-gradient(135deg,#7C5CFF,#2F7BFF)', 'M5 21V4M5 4h12l-2 4 2 4H5', 'Пожаловаться', null, function(){ reportFlow(peerId); }));
+  acts.push(actBtn('linear-gradient(135deg,#EF4444,#B91C1C)', 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', 'Удалить чат', '#F26D6D', function(){
+    confirmDialog('Удалить чат?', 'Вся история переписки будет очищена. Это действие нельзя отменить.', async function(){
+      if (await clearChat(peerId)){ toast('Чат удалён'); showList(); }
+    });
+  }));
+  app.replaceChildren(
+    el('div', {class:'screen'},
+      el('div', {class:'page'},
+        el('div', {class:'hd'}, backBtn(function(){ openChat(peerId); }), el('h1', {style:'font-size:24px'}, 'Профиль')),
+        el('div', {style:'display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center'},
+          big,
+          el('div', {style:'font-size:22px;font-weight:800;margin-top:6px'}, dname(p)),
+          el('div', {style:'font-size:14px;color:var(--mu)'}, '@' + (p.username || '')),
+          seenText(p) ? el('div', {style:'font-size:14px;color:' + (isOnline(p) ? 'var(--online)' : 'var(--mu)')}, seenText(p)) : null,
+          p.status ? el('div', {class:'chip on', style:'height:30px;display:flex;align-items:center;margin-top:4px'}, p.status) : null,
+          blocked ? el('div', {class:'blkbadge'}, 'Заблокирован') : null),
+        p.bio ? el('div', {class:'card2'}, el('div', {class:'lbl'}, 'О себе'),
+          el('div', {style:'white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4'}, p.bio)) : null,
+        acts)));
+}
+
+/* ---------- приглашение друга ---------- */
+function inviteUrl(){ return location.origin + location.pathname.replace(/[^\/]*$/, ''); }
+function copyToClipboard(t, done){
+  function fallback(){
+    var ta = el('textarea', {}); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.append(ta); ta.select();
+    var ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){}
+    ta.remove();
+    done(ok);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ done(true); }, fallback);
+  else fallback();
+}
+function showInvite(){
+  view = {name:'invite'};
+  var url = inviteUrl();
+  var text = 'Привет! Заходи в Swiftchat, это мой мессенджер. Регистрация по номеру телефона, код из SMS не нужен.';
+  var badge = el('span', {class:'cpb'}, 'Копировать');
+  var card = el('button', {class:'invcard', onclick:function(){
+    copyToClipboard(url, function(ok){
+      badge.textContent = ok ? 'Скопировано' : 'Не удалось';
+      setTimeout(function(){ badge.textContent = 'Копировать'; }, 2000);
+    });
+  }}, el('span', {class:'itx'}, el('span', {class:'it'}, 'Ссылка-приглашение'), el('span', {class:'il'}, url.replace(/^https?:\/\//, ''))), badge);
+  var shareBtn = el('button', {class:'pbtn', onclick:function(){
+    if (navigator.share) navigator.share({title:'Swiftchat', text:text, url:url}).catch(function(){});
+    else copyToClipboard(text + ' ' + url, function(ok){ toast(ok ? 'Приглашение скопировано' : 'Не удалось скопировать'); });
+  }}, 'Поделиться');
+  function step(n, t){ return el('div', {class:'stepn'}, el('b', {}, String(n)), el('span', {}, t)); }
+  app.replaceChildren(
+    el('div', {class:'screen'},
+      el('div', {class:'page'},
+        el('div', {class:'hd'}, backBtn(showSettings), el('h1', {}, 'Пригласить друга')),
+        el('div', {class:'hint', style:'font-size:14px'}, 'Отправьте ссылку другу. Он откроет её, зарегистрируется и появится в поиске.'),
+        card, shareBtn,
+        el('div', {class:'card2'},
+          el('div', {class:'lbl'}, 'Что делать другу'),
+          step(1, 'Открыть ссылку в Chrome (на iPhone в Safari).'),
+          step(2, 'Зарегистрироваться: имя, имя пользователя, номер телефона и пароль. Код из SMS не нужен.'),
+          step(3, 'Установить приложение: на Android меню ⋮ → «Установить приложение», на iPhone «Поделиться» → «На экран Домой».'),
+          el('div', {class:'hint'}, 'Пароль лучше запомнить: сброса пароля пока нет.')))));
+}
+
+/* ---------- настройки ---------- */
+function gearBtn(){
+  var b = el('button', {class:'rbtn', 'aria-label':'Настройки', onclick:function(){ showSettings(); }});
+  b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2F4F8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>';
+  return b;
+}
+function showSettings(){
+  view = {name:'settings'};
+  var p = profiles[me.id] || {id:me.id, username:(me.user_metadata && me.user_metadata.username) || ''};
+  var MENU = [['chats','Чаты'], ['notif','Уведомления'], ['privacy','Конфиденциальность'], ['data','Данные и память'], ['lang','Язык']];
+  var menu = el('div', {style:'display:flex;flex-direction:column;gap:8px'});
+  menu.append(el('button', {class:'mbtn', onclick:function(){ showInvite(); }}, el('span', {}, 'Пригласить друга'), chev()));
+  MENU.forEach(function(m){
+    menu.append(el('button', {class:'mbtn', onclick:function(){ showSettingsSub(m[0]); }}, el('span', {}, m[1]), chev()));
+  });
+  menu.append(el('button', {class:'mbtn', onclick:function(){ settings.light = !settings.light; saveSettings(); applySettings(); showSettings(); }},
+    el('span', {}, 'Тема: ' + (settings.light ? 'светлая' : 'тёмная')), chev()));
   app.replaceChildren(
     el('div', {class:'screen'},
       el('div', {class:'page'},
@@ -1619,4 +2107,4 @@ setTimeout(function(){
 })();
 </script>
 </body>
-</html>                                                                                                                                                                               </html>
+</html>
